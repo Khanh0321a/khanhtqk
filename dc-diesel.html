@@ -253,7 +253,7 @@ MP.lesson({
   const UINJ=0.86; // sau kim phun: hỗn hợp
   const DI=Array.from({length:44},(o,i)=>({s:dot(mAir,0.05),u:i/44,j:rnd(-0.045,0.045)}));
   const DE=Array.from({length:70},()=>({s:dot(mHot,0.052),u:0,on:false,j:rnd(-0.04,0.04)}));
-  const PL=[[Math.cos(195*D2R),Math.sin(195*D2R)],[Math.cos(-15*D2R),Math.sin(-15*D2R)],[0,-0.32]],DF=Array.from({length:21},(o,i)=>({s:dot(mFuel,0.03),pl:i%3,u:Math.floor(i/3)/7}));
+  const PL=[[Math.cos(195*D2R),Math.sin(195*D2R)],[Math.cos(-15*D2R),Math.sin(-15*D2R)],[0,-0.32]],DF=Array.from({length:21},(o,i)=>({s:dot(mFuel,0.04),pl:i%3,u:Math.floor(i/3)/7}));
   let lastA=null,showI=0,spawn=0;
   const V3=(a,b,c)=>new THREE.Vector3(a,b,c),Wp=o=>o.getWorldPosition(new THREE.Vector3());
   return{
@@ -316,7 +316,7 @@ MP.lesson({
     // giọt xăng: từ đầu kim phun tới xu-páp nạp, trong lúc phun
     // tia nhiên liệu: từ đầu vòi phun vào buồng cháy trong đỉnh piston, trong thời gian phun
     const dur=8+12*S.load,fOn=am>=Md.soi&&am<Md.soi+dur,reach=0.3*Math.min(1,(am-Md.soi)/4);
-    for(const d of DF){d.u=(d.u+dA*2.4)%1;d.s.visible=fOn;if(!fOn)continue;const p=PL[d.pl],l=reach*d.u;d.s.position.set(p[0]*l,Math.max(D-0.03+p[1]*l,top+0.02),0.02)}
+    for(const d of DF){d.u=(d.u+dA*2.4)%1;d.s.visible=fOn;if(!fOn)continue;const p=PL[d.pl],l=reach*d.u;d.s.position.set(p[0]*l,Math.max(D-0.03+p[1]*l,Math.abs(p[0]*l)<0.18?top-0.08:top+0.02),0.02)}
     spark.visible=false;light.intensity=sS<30?3:0;tipM.emissive.setHex(S.glow?0xff5a00:0);tipM.emissiveIntensity=S.glow?1.3:0}};
  },
 });
