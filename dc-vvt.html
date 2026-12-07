@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phối khí thay đổi VVT</title>
+<meta name="description" content="Mô phỏng 3D tương tác hệ thống phối khí thay đổi VVT kiểu cánh gạt – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Số liệu giả định: VVT kiểu cánh gạt trên trục cam nạp, phạm vi sớm 0–50° góc trục khuỷu
+const IVO0=5,IVC0=245,EVO=500,EVC=725,LIFT=8.5,PMAX=50;
+const rad=d=>d*Math.PI/180,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lift=(a,o,c)=>{let x=((a-o)%720+720)%720,d=c-o;return x<d?LIFT*Math.sin(Math.PI*x/d)**2:0};
+const ideal=rpm=>25+55*(rpm-1000)/6000;                       // góc đóng nạp sau ĐCD có lợi nhất (giả định)
+const eta=(rpm,ph)=>0.97-0.00012*((IVC0-180-ph)-ideal(rpm))**2;
+const Tq=(rpm,ph)=>140*eta(rpm,ph)*(1-0.04*((rpm-4000)/3000)**2);
+const target=S=>S.mode==="tay"?S.ph:S.rpm<1200?0:S.load<0.4?25:cl(IVC0-180-ideal(S.rpm),0,PMAX);
+const sim={ph:0};
+const info=(S,ph)=>{const ov=Math.max(0,(EVC-720)-(IVO0-ph));return{ov,IVO:IVO0-ph,IVC:IVC0-ph,egr:ov*0.45*(S.load<0.6?1:0.5),T:Tq(S.rpm,ph)*S.load,idleBad:S.rpm<1200&&ov>15}};
+MP.lesson({
+ slug:"dc-vvt",title:"Phối khí thay đổi (VVT) kiểu cánh gạt",short:"Phối khí thay đổi",
+ home:[2.6,1.8,3.6],target:[0.55,-0.2,-0.4],floor:-1.6,
+ hint:"Kéo để xoay · Cuộn để phóng to · Trục cam quay chậm",
+ legend:[["#f76707","Buồng dầu làm sớm"],["#15aabf","Buồng dầu làm muộn"],["#1c7ed6","Cam và xu-páp nạp"],["#e03131","Cam và xu-páp thải"]],
+ state:{ang:0,play:0.2,rpm:2000,load:0.8,mode:"tu",ph:20},
+ overview:`<h2>Một pha phối khí không thể tốt ở mọi chế độ</h2>
+<p>Ở động cơ thường, trục cam nối cứng với trục khuỷu qua xích nên thời điểm đóng mở xu-páp cố định. Nhưng mỗi chế độ cần một pha khác nhau: chạy cầm chừng cần góc trùng điệp nhỏ để máy êm; tải trung bình cần trùng điệp lớn để giữ lại một phần khí thải (tuần hoàn khí thải bên trong) giảm NO<sub>x</sub> và tổn thất bơm; tốc độ cao cần xu-páp nạp đóng muộn để tận dụng quán tính dòng khí.</p>
+<h3>Bộ chấp hành cánh gạt</h3>
+<p>Đĩa xích (vỏ) quay theo trục khuỷu. Bên trong là rôto có các cánh gạt, gắn cứng với trục cam nạp. Giữa vỏ và cánh gạt là các buồng dầu. Van điều khiển dầu (OCV) do ECU điều khiển bằng xung PWM, đưa dầu áp suất vào buồng làm sớm hoặc buồng làm muộn, xoay rôto so với vỏ một góc. Giữ dầu ở cả hai phía thì góc được khóa lại. ECU đọc cảm biến vị trí trục cam và trục khuỷu để điều khiển vòng kín.</p>
+<h3>Làm sớm trục cam nạp thì sao</h3>
+<p>Toàn bộ đường độ nâng xu-páp nạp dịch sang trái: mở sớm hơn (trùng điệp tăng) và đóng sớm hơn. Đóng nạp sớm có lợi ở tốc độ thấp (không bị đẩy ngược hỗn hợp ra đường nạp), đóng muộn có lợi ở tốc độ cao.</p>
+<table><tbody><tr><td>Pha nạp ở vị trí muộn nhất</td><td class="n">mở ${IVO0}° sau ĐCT · đóng ${IVC0-180}° sau ĐCD</td></tr><tr><td>Pha thải (cố định)</td><td class="n">mở ${720-EVO-180}° trước ĐCD · đóng ${EVC-720}° sau ĐCT</td></tr><tr><td>Phạm vi điều chỉnh</td><td class="n">0–${PMAX}° góc trục khuỷu</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu và mô hình mô-men giả định để thấy xu hướng.</p>`,
+ parts:[["house","Vỏ và đĩa xích","Quay theo trục khuỷu với tốc độ bằng một nửa. Có các vấu chia vỏ thành các buồng dầu."],["rotor","Rôto cánh gạt","Bắt bu-lông vào đầu trục cam nạp. Dầu ép lên cánh gạt làm rôto xoay sớm hoặc muộn so với vỏ."],["cam","Trục cam nạp","Quay theo rôto; vấu cam đẩy xu-páp nạp."],["ocv","Van điều khiển dầu (OCV)","Van con trượt điện từ, ECU điều khiển bằng PWM để chia dầu vào buồng làm sớm hoặc làm muộn."],["valve","Xu-páp nạp","Thời điểm đóng mở thay đổi theo góc xoay của rôto."],["ex","Trục cam thải","Ở bài này cố định; nhiều động cơ có VVT cả hai trục cam (Dual VVT-i)."]],
+ steps:[
+  ["Cầm chừng: muộn nhất","800 v/ph: ECU để rôto ở vị trí muộn nhất, góc trùng điệp chỉ 0°. Ít khí thải quay lại, máy nổ êm.",{mode:"tu",rpm:800,load:0.2},"rotor"],
+  ["Tải nhẹ: làm sớm vừa","2 000 v/ph, tải 30 %: làm sớm 25°, trùng điệp 25°. Khí thải lọt ngược vào đường nạp rồi được nạp lại, giảm NOx và giảm tổn thất bướm ga.",{mode:"tu",rpm:2000,load:0.3},"house"],
+  ["Tải lớn, tốc độ thấp","2 000 v/ph, tải lớn: làm sớm nhiều để xu-páp nạp đóng sớm, hỗn hợp không bị piston đẩy ngược ra, mô-men tăng.",{mode:"tu",rpm:2000,load:1},"valve"],
+  ["Tốc độ cao","6 000 v/ph: dòng khí nạp có quán tính lớn, còn chảy vào xi-lanh sau ĐCD. ECU đưa về gần muộn để xu-páp nạp đóng muộn, nạp được nhiều hơn.",{mode:"tu",rpm:6000,load:1},"valve"],
+  ["OCV điều khiển dầu","Chuyển sang điều khiển tay, kéo góc làm sớm: con trượt OCV dịch, dầu vào buồng làm sớm (cam), buồng làm muộn (xanh) xả dầu, rôto xoay dần đến góc mới.",{mode:"tay",ph:40,rpm:2500,load:0.8},"ocv"],
+  ["Làm sớm khi cầm chừng: sai","Điều khiển tay làm sớm 40° ở 800 v/ph: trùng điệp lớn, quá nhiều khí thải ở lại xi-lanh, máy rung và dễ chết. Đây là triệu chứng khi kẹt van OCV hay bộ VVT.",{mode:"tay",ph:40,rpm:800,load:0.2},"ocv"]],
+ controls:[{key:"rpm",label:"Tốc độ động cơ",type:"range",min:800,max:7000,step:100,unit:"v/ph"},{key:"load",label:"Tải (độ mở bướm ga)",type:"range",min:0.1,max:1,step:0.05,fmt:v=>MP.fmt(v*100)+" %"},
+  {key:"mode",label:"Điều khiển",type:"seg",options:[["tu","ECU tự động"],["tay","Bằng tay"]]},{key:"ph",label:"Góc làm sớm (khi bằng tay)",type:"range",min:0,max:PMAX,step:1,unit:"°"},
+  {key:"play",label:"Quay",type:"seg",options:[[0,"Dừng"],[0.1,"Chậm"],[0.2,"Vừa"],[0.5,"Nhanh"]]}],
+ chartNote:"Đồ thị trên: độ nâng xu-páp quanh ĐCT trùng điệp; vùng tím là góc trùng điệp; nét đứt là xu-páp nạp ở vị trí muộn nhất. Đồ thị dưới: mô-men toàn tải theo tốc độ khi khóa ở muộn nhất, sớm nhất và khi ECU điều khiển; chấm đỏ là điểm làm việc.",
+ charts:[
+  {title:"Độ nâng xu-páp",h:200,draw:(x,W,H,S)=>{const ph=sim.ph,P=MP.plot(x,W,H,{x:[-200,320],y:[0,10],xt:[-180,-90,0,90,180,270],xf:v=>v===0?"ĐCT":v===180?"ĐCD":v+"°",yt:[0,5,10],yl:"mm"});
+   const I=info(S,ph);if(I.ov>0){x.fillStyle="#e5dbff";x.fillRect(P.X(I.IVO),P.m.t,P.X(EVC-720)-P.X(I.IVO),H-P.m.t-P.m.b)}
+   MP.path(x,P,MP.fn(a=>lift(a+720,EVO,EVC),-200,320,260),"#e03131",2.2);MP.path(x,P,MP.fn(a=>lift(a,IVO0,IVC0),-200,320,260),"#74c0fc",1.5,[5,4]);
+   MP.path(x,P,MP.fn(a=>lift(a,IVO0-ph,IVC0-ph),-200,320,260),"#1c7ed6",2.4);MP.keys(x,[["Thải","#e03131"],["Nạp","#1c7ed6"]],W-80,P.m.t+10)}},
+  {title:"Mô-men toàn tải theo tốc độ",h:190,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[800,7000],y:[60,150],xt:[1000,2000,3000,4000,5000,6000,7000],xf:v=>v/1000+"k",yt:[60,90,120,150],yl:"N·m"});
+   MP.path(x,P,MP.fn(n=>Tq(n,0),800,7000),"#adb5bd",1.8);MP.path(x,P,MP.fn(n=>Tq(n,PMAX),800,7000),"#ffa94d",1.8);
+   MP.path(x,P,MP.fn(n=>Tq(n,target({mode:"tu",rpm:n,load:1})),800,7000),"#0a4596",2.4);MP.dot(x,P,S.rpm,Tq(S.rpm,sim.ph));
+   MP.keys(x,[["Khóa muộn nhất","#adb5bd"],["Khóa sớm nhất","#ffa94d"],["ECU điều khiển","#0a4596"]],W-150,H-60)}}],
+ compute:S=>{const tg=target(S),I=info(S,sim.ph);
+  return{tg,kpis:[["Góc làm sớm mục tiêu",MP.fmt(tg)+"°"],["Góc làm sớm thực tế",MP.fmt(sim.ph)+"°"],["Xu-páp nạp mở",I.IVO>=0?MP.fmt(I.IVO)+"° sau ĐCT":MP.fmt(-I.IVO)+"° trước ĐCT"],["Xu-páp nạp đóng",MP.fmt(I.IVC-180)+"° sau ĐCD"],["Góc trùng điệp",MP.fmt(I.ov)+"°",I.idleBad],["Khí thải giữ lại (ước tính)",MP.fmt(I.egr)+" %"],["Hệ số nạp (mô hình)",MP.fmt(eta(S.rpm,sim.ph)*100)+" %"],["Mô-men",MP.fmt(I.T)+" N·m"],["Cầm chừng",S.rpm<1200?(I.idleBad?"Rung, dễ chết máy":"Êm"):"—",I.idleBad]],
+   readout:`Làm sớm <b>${MP.fmt(sim.ph)}°</b> → ${MP.fmt(tg)}°<br>Trùng điệp ${MP.fmt(I.ov)}° · ${MP.fmt(S.rpm)} v/ph`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl,ring,gear}=api;
+  const sector=(r0,r1,a0,a1,d,m)=>{const s=new THREE.Shape();s.moveTo(r0*Math.cos(a0),r0*Math.sin(a0));s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:24});g.translate(0,0,-d/2);return new THREE.Mesh(g,m)};
+  const house=new THREE.Group();scene.add(house);const rotor=new THREE.Group();scene.add(rotor);
+  const steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35}),dark=mat(0x495057,{metalness:0.6});
+  const spr=gear(0.62,36,0.08,dark,0.06);spr.rotation.x=Math.PI/2;spr.position.z=-0.08;house.add(reg("house",spr));
+  const shell=ring(0.6,0.5,0.2,mat(0xadb5bd,{metalness:0.5,transparent:true,opacity:0.6}));shell.position.z=0.08;house.add(reg("house",shell));
+  const back=cyl(0.6,0.6,0.03,mat(0xadb5bd,{metalness:0.5}));back.rotation.x=Math.PI/2;back.position.z=-0.03;house.add(reg("house",back));
+  for(let k=0;k<4;k++){const c=rad(k*90+45);const m=sector(0.2,0.5,c-rad(10),c+rad(10),0.2,mat(0x868e96,{metalness:0.5}));m.position.z=0.08;house.add(reg("house",m))}
+  const hub=cyl(0.2,0.2,0.22,mat(0x1c7ed6,{metalness:0.4}));hub.rotation.x=Math.PI/2;hub.position.z=0.08;rotor.add(reg("rotor",hub));
+  const vm=mat(0x1971c2,{metalness:0.4});for(let k=0;k<4;k++){const c=rad(k*90+28);const m=sector(0.19,0.5,c-rad(7),c+rad(7),0.2,vm);m.position.z=0.08;rotor.add(reg("rotor",m))}
+  const advM=new THREE.MeshStandardMaterial({color:0xf76707,transparent:true,opacity:0.8});advM.userData.keep=true;const retM=new THREE.MeshStandardMaterial({color:0x15aabf,transparent:true,opacity:0.8});retM.userData.keep=true;
+  let ch=[],lastPh=-1;const mkCh=ph=>{ch.forEach(m=>{house.remove(m);m.geometry.dispose()});ch=[];for(let k=0;k<4;k++){const v=k*90+28-ph/2;
+   const a=sector(0.2,0.5,rad(v+7),rad(Math.max(v+7.3,k*90+35)),0.19,advM),b=sector(0.2,0.5,rad(k*90-35),rad(v-7),0.19,retM);[a,b].forEach(m=>{m.position.z=0.08;house.add(m);ch.push(m)})}};
+  const sh=cyl(0.1,0.1,2.2,steel);sh.rotation.x=Math.PI/2;sh.position.z=-1.0;rotor.add(reg("cam",sh));
+  const lobeShape=new THREE.Shape();for(let i=0;i<=72;i++){const a=i/72*MP.TAU,rr=0.13+0.08*Math.max(0,Math.cos(a))**3;i?lobeShape.lineTo(rr*Math.cos(a),rr*Math.sin(a)):lobeShape.moveTo(rr*Math.cos(a),rr*Math.sin(a))}
+  const lobeG=new THREE.ExtrudeGeometry(lobeShape,{depth:0.16,bevelEnabled:false});lobeG.translate(0,0,-0.08);
+  const lobeOff=-Math.PI/2+rad((IVO0+IVC0)/2)/2;
+  const lobes=[-0.75,-1.45].map(z=>{const l=new THREE.Mesh(lobeG,mat(0x1c7ed6,{metalness:0.5}));l.position.z=z;l.rotation.z=lobeOff;rotor.add(reg("cam",l));return l});
+  const valves=[-0.75,-1.45].map(z=>{const g=new THREE.Group();g.position.set(0,-0.22,z);const s=cyl(0.03,0.03,0.9,steel,12);s.position.y=-0.45;g.add(reg("valve",s));const t=cyl(0.09,0.09,0.06,mat(0x868e96));t.position.y=-0.03;g.add(reg("valve",t));const d=cyl(0.17,0.12,0.04,mat(0x1c7ed6,{metalness:0.6}));d.position.y=-0.9;g.add(reg("valve",d));scene.add(g);return g});
+  // Trục cam thải
+  const exG=new THREE.Group();exG.position.x=1.5;scene.add(exG);const es=gear(0.62,36,0.08,dark,0.06);es.rotation.x=Math.PI/2;es.position.z=-0.08;exG.add(reg("ex",es));
+  const esh=cyl(0.1,0.1,2.2,steel);esh.rotation.x=Math.PI/2;esh.position.z=-1.0;exG.add(reg("ex",esh));
+  const exOff=-Math.PI/2+rad((EVO+EVC)/2)/2;const exL=[-0.75,-1.45].map(z=>{const l=new THREE.Mesh(lobeG,mat(0xe03131,{metalness:0.5}));l.position.z=z;l.rotation.z=exOff;exG.add(reg("ex",l));return l});
+  const exV=[-0.75,-1.45].map(z=>{const g=new THREE.Group();g.position.set(1.5,-0.22,z);const s=cyl(0.03,0.03,0.9,steel,12);s.position.y=-0.45;g.add(reg("ex",s));const d=cyl(0.15,0.11,0.04,mat(0xe03131,{metalness:0.6}));d.position.y=-0.9;g.add(reg("ex",d));scene.add(g);return g});
+  const chain=MP.tube(api,[[0,0.66,-0.08],[0.75,0.7,-0.08],[1.5,0.66,-0.08],[2.16,0,-0.08],[1.5,-0.66,-0.08],[0.75,-1.6,-0.08],[0,-0.66,-0.08],[-0.66,0,-0.08]],0.025,mat(0x212529),true);scene.add(reg("house",chain));
+  // OCV
+  const ocv=new THREE.Group();ocv.position.set(-0.9,-1.0,0.1);scene.add(ocv);const ob=box(0.5,0.22,0.22,mat(0x343a40,{transparent:true,opacity:0.5}));ocv.add(reg("ocv",ob));
+  const spool=cyl(0.07,0.07,0.3,mat(0xced4da,{metalness:0.7}));spool.rotation.z=Math.PI/2;ocv.add(reg("ocv",spool));const coil=box(0.2,0.24,0.24,mat(0xe8452c));coil.position.x=-0.36;ocv.add(reg("ocv",coil));
+  const lA=MP.tube(api,[[-0.75,-0.9,0.1],[-0.5,-0.5,0.2],[-0.1,-0.1,0.25]],0.03,advM),lR=MP.tube(api,[[-0.7,-0.88,0.0],[-0.45,-0.5,0.02],[-0.08,-0.12,0.05]],0.03,retM);scene.add(lA,lR);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);let ang=0;
+  return{labels:[{k:"house",t:"Vỏ – đĩa xích",p:()=>V3(-0.3,0.75,0.1)},{k:"rotor",t:"Rôto cánh gạt",p:()=>V3(0.25,0.25,0.3)},{k:"cam",t:"Trục cam nạp",p:()=>V3(0,0.35,-1.45)},{k:"valve",t:"Xu-páp nạp",p:()=>V3(-0.3,-1.0,-1.1)},{k:"ocv",t:"Van OCV",p:()=>V3(-1.1,-0.75,0.1)},{k:"ex",t:"Trục cam thải",p:()=>V3(1.5,0.35,-1.45)}],
+   tick:(dt,S,R)=>{const tg=target(S),d=tg-sim.ph,st=Math.sign(d)*Math.min(Math.abs(d),45*dt);sim.ph+=st;
+    if(Math.abs(d)>0.05){api._acc=(api._acc||0)+dt;if(api._acc>0.15){api._acc=0;api.refresh()}}
+    if(Math.abs(sim.ph-lastPh)>0.2){mkCh(sim.ph);lastPh=sim.ph}
+    ang=(ang+S.play*360*dt)%1440;const a=ang;
+    house.rotation.z=-rad(a)/2;rotor.rotation.z=-rad(a)/2-rad(sim.ph)/2;exG.rotation.z=-rad(a)/2;
+    const am=a%720;valves.forEach(v=>v.position.y=-0.22-lift(am,IVO0-sim.ph,IVC0-sim.ph)*0.012);exV.forEach(v=>v.position.y=-0.22-lift(am,EVO,EVC)*0.012);
+    spool.position.x=Math.abs(d)<0.5?0:Math.sign(d)*0.06;advM.emissiveIntensity=d>0.5?0.5:0;advM.emissive.setHex(0xf76707);retM.emissive.setHex(0x15aabf);retM.emissiveIntensity=d<-0.5?0.5:0}};
+ }});
+
+}
+</script>
+</body>
+</html>
