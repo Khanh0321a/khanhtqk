@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Động cơ diesel</title>
+<meta name="description" content="Mô phỏng 3D tương tác động cơ diesel phun trực tiếp – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Số liệu giả định, cỡ động cơ diesel xe bán tải 2,5 L, phun trực tiếp
+const E={B:92,Sk:94,Lr:150};
+const r=E.Sk/2,A=Math.PI*E.B*E.B/4/100,Vs=A*E.Sk/10;
+const C=MP.crank(r,E.Lr),rad=d=>d*Math.PI/180,m720=MP.page;
+const IVO=-10,IVC=225,EVO=495,EVC=730,LIFT=9;
+const lift=(a,o,c)=>{let x=((a-o)%720+720)%720,d=c-o;return x<d?LIFT*Math.sin(Math.PI*x/d)**2:0};
+const n=1.35,P0=1.0;
+const model=S=>{const Vc=Vs/(S.cr-1),vol=a=>Vc+A*C.drop(a)/10,Vb=vol(180);
+ const T1=273+S.amb+20,T2=T1*S.cr**(n-1)+(S.glow?90:0),pcomp=P0*S.cr**n;
+ const fire=T2>750,delay=fire?Math.min(25,4*Math.exp((950-T2)/160)):0;
+ const soi=360-S.inj,soc=soi+delay,D=16+30*S.load,Kf=1+4.2*S.load*(1+0.25*Math.min(delay,12)/12);
+ const xb=a=>!fire||a<=soc?0:1-Math.exp(-5*((a-soc)/D)**2.2);
+ const p=a=>{a=m720(a);if(a<180)return P0*0.95;const pm=P0*(Vb/vol(a))**n;if(a<EVO)return pm*(1+(Kf-1)*xb(a));
+  if(a<540){const pe=P0*(Vb/vol(EVO))**n*(1+(Kf-1)*xb(EVO)),f=(a-EVO)/(540-EVO);return pe+(1.15-pe)*f}return 1.15};
+ let W=0,pmax=0,amax=0;for(let a=180;a<540;a++){W+=(p(a)+p(a+1))/2*(vol(a+1)-vol(a));if(p(a)>pmax){pmax=p(a);amax=a}}
+ return{vol,p,T1,T2,pcomp,fire,delay,soi,soc,W:W*0.1,pmax,amax,Vc}};
+const stroke=a=>{a=m720(a);return a<180?["Nạp không khí","in"]:a<360?["Nén","nen"]:a<540?["Cháy – giãn nở","no"]:["Thải","thai"]};
+MP.lesson({
+ slug:"dc-diesel",title:"Động cơ diesel phun trực tiếp",short:"Động cơ diesel",
+ home:[3.4,2.9,5.6],target:[0,1.4,0],floor:-1.05,
+ hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
+ legend:[["#a5d8ff","Không khí"],["#3b5bdb","Không khí bị nén"],["#ffd43b","Tia nhiên liệu"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí thải"]],
+ state:{ang:330,play:0.25,cr:17,inj:8,load:0.7,amb:25,glow:0,rpm:2500},
+ overview:`<h2>Tự cháy nhờ nén, không cần bugi</h2>
+<p>Động cơ diesel cũng làm việc theo 4 kỳ nhưng <b>chỉ nạp không khí</b>. Không khí bị nén với tỉ số nén cao (15–20) nên nóng lên khoảng 550–700 °C. Gần cuối kỳ nén, <b>vòi phun</b> phun nhiên liệu dưới áp suất rất cao (đến 2 000 bar ở hệ thống common rail) thành các tia sương vào buồng cháy trong đỉnh piston. Nhiên liệu bay hơi, hòa trộn với không khí nóng và <b>tự bốc cháy</b>.</p>
+<h3>Nhiệt độ cuối kỳ nén</h3>
+<div class="f">T<sub>2</sub> = T<sub>1</sub> · ε<sup>n−1</sup>, p<sub>2</sub> = p<sub>1</sub> · ε<sup>n</sup> (n ≈ 1,35)</div>
+<p>Tỉ số nén ε càng lớn, không khí cuối kỳ nén càng nóng. Khi trời lạnh, T<sub>1</sub> thấp và vách xi-lanh lạnh hút nhiệt, nên T<sub>2</sub> có thể không đủ cho nhiên liệu tự cháy. <b>Bugi sấy</b> (glow plug) nung nóng buồng cháy để khởi động dễ.</p>
+<h3>Thời gian cháy trễ</h3>
+<p>Từ lúc bắt đầu phun đến lúc bắt đầu cháy có một khoảng trễ vài độ góc quay. Nhiên liệu phun trong khoảng trễ tích tụ lại rồi cháy đồng loạt, làm áp suất tăng đột ngột và gây tiếng gõ đặc trưng. Không khí càng nóng, khoảng trễ càng ngắn, động cơ càng êm. Common rail chia nhỏ lượng phun (phun mồi rồi phun chính) để giảm tiếng gõ.</p>
+<h3>Điều chỉnh công suất bằng lượng nhiên liệu</h3>
+<p>Động cơ diesel không có bướm ga: lượng không khí nạp gần như không đổi, công suất được điều chỉnh bằng lượng nhiên liệu phun mỗi chu trình. Nhờ không bị tổn thất bướm ga và tỉ số nén cao, hiệu suất của diesel cao hơn động cơ xăng.</p>
+<table><tbody><tr><td>Đường kính × hành trình</td><td class="n">${E.B} × ${E.Sk} mm</td></tr><tr><td>Dung tích 4 xi-lanh</td><td class="n">${MP.fmt(Vs*4)} cm³</td></tr><tr><td>Chiều dài thanh truyền</td><td class="n">${E.Lr} mm</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu và mô hình cháy giả định, đơn giản hóa để thấy xu hướng.</p>`,
+ parts:[["piston","Piston có buồng cháy","Đỉnh piston khoét lõm (buồng cháy hình omega) để tia nhiên liệu xoáy trộn với không khí."],["inj","Vòi phun","Nằm giữa nắp máy, có 6–8 lỗ phun rất nhỏ. Do ECU điều khiển bằng van điện từ hoặc áp điện."],["glow","Bugi sấy","Điện trở nung đỏ khi khởi động lạnh, giúp nhiên liệu tự cháy."],["vin","Xu-páp nạp","Chỉ nạp không khí; không có bướm ga."],["vex","Xu-páp thải","Mở trước ĐCD để thải khí cháy."],["crank","Trục khuỷu","Chắc và nặng hơn động cơ xăng vì áp suất cháy lớn (khoảng 150 bar)."]],
+ steps:[
+  ["Nạp không khí","Piston đi xuống, xu-páp nạp mở, chỉ có không khí vào xi-lanh. Không có bướm ga nên lượng khí nạp gần như không đổi theo tải.",{ang:90,play:0},"vin"],
+  ["Nén mạnh","Tỉ số nén 17: cuối kỳ nén áp suất khoảng 45 bar, không khí nóng khoảng 600 °C, đủ làm nhiên liệu tự cháy.",{ang:330,play:0,cr:17,amb:25,glow:0},"piston"],
+  ["Phun nhiên liệu","Khoảng 8° trước ĐCT vòi phun phun các tia nhiên liệu vào buồng cháy trong đỉnh piston.",{ang:354,play:0,inj:8},"inj"],
+  ["Tự cháy và giãn nở","Sau thời gian cháy trễ vài độ, hỗn hợp tự bốc cháy. Áp suất lên khoảng 85 bar, đẩy piston sinh công.",{ang:375,play:0},"piston"],
+  ["Khởi động lạnh","Trời −15 °C, không bật bugi sấy: không khí cuối kỳ nén không đủ nóng, nhiên liệu không cháy, động cơ không nổ.",{amb:-15,glow:0,cr:15,ang:370,play:0},"glow"],
+  ["Bật bugi sấy","Bugi sấy nung nóng buồng cháy: nhiệt độ cuối kỳ nén tăng, nhiên liệu cháy được. Sau khi máy chạy ổn định, bugi sấy tắt.",{amb:-15,glow:1,cr:15,ang:370,play:0},"glow"],
+  ["Phun quá sớm","Phun 22° trước ĐCT: nhiên liệu tích tụ nhiều trong thời gian cháy trễ rồi cháy đồng loạt khi piston còn đi lên, áp suất đỉnh rất cao, máy gõ mạnh.",{amb:25,glow:0,cr:17,inj:22,ang:362,play:0},"inj"]],
+ controls:[{key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:719,step:1,unit:"°"},{key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[0.12,"Rất chậm"],[0.25,"Chậm"],[0.6,"Nhanh"]]},
+  {key:"cr",label:"Tỉ số nén",type:"range",min:12,max:22,step:0.5,unit:"",dec:1},{key:"inj",label:"Phun sớm",type:"range",min:0,max:25,step:1,unit:"° trước ĐCT"},{key:"load",label:"Lượng phun (tải)",type:"range",min:0.1,max:1,step:0.05,unit:"",fmt:v=>MP.fmt(v*100)+" %"},
+  {key:"amb",label:"Nhiệt độ môi trường",type:"range",min:-25,max:45,step:1,unit:"°C"},{key:"glow",label:"Bugi sấy",type:"seg",options:[[0,"Tắt"],[1,"Bật"]]},{key:"rpm",label:"Tốc độ động cơ",type:"range",min:800,max:4500,step:100,unit:"v/ph"}],
+ chartNote:"Đồ thị trên: áp suất trong xi-lanh quanh ĐCT, vùng vàng là thời gian phun, vạch cam là lúc bắt đầu cháy. Đồ thị dưới: nhiệt độ không khí cuối kỳ nén theo tỉ số nén ở nhiệt độ môi trường đang chọn; đường đỏ là ngưỡng tự cháy trong mô hình (khoảng 480 °C).",
+ charts:[
+  {title:"Áp suất xi-lanh quanh ĐCT",h:210,draw:(x,W,H,S)=>{const M=model(S),P=MP.plot(x,W,H,{x:[300,480],y:[0,180],xt:[300,330,360,390,420,450,480],xf:v=>(v-360)+"°",yt:[0,40,80,120,160],yl:"bar"});
+   x.fillStyle="#fff3bf";x.fillRect(P.X(M.soi),P.m.t,P.X(M.soi+8+12*S.load)-P.X(M.soi),H-P.m.t-P.m.b);
+   MP.path(x,P,MP.fn(M.p,300,480,360),"#0a4596",2.2);if(M.fire)MP.vline(x,P,M.soc,H,"#f76707",2);
+   const a=m720(S.ang);if(a>=300&&a<=480)MP.vline(x,P,a,H)}},
+  {title:"Nhiệt độ cuối kỳ nén theo tỉ số nén",h:170,draw:(x,W,H,S)=>{const M=model(S),T=cr=>(M.T1*cr**(n-1)+(S.glow?90:0))-273;
+   const P=MP.plot(x,W,H,{x:[12,22],y:[200,800],xt:[12,14,16,18,20,22],yt:[200,400,600,800],yl:"°C"});
+   MP.path(x,P,[[12,477],[22,477]],"#e03131",1.5,[5,4]);MP.path(x,P,MP.fn(T,12,22),"#0a4596",2.2);MP.dot(x,P,S.cr,T(S.cr))}}],
+ compute:S=>{const M=model(S),a=m720(S.ang),st=stroke(a),imep=M.W/(Vs*1e-6)/1e5;
+  return{M,a,kpis:[["Hành trình",st[0]],["Góc trục khuỷu",MP.fmt(a)+"°"],["Áp suất cuối kỳ nén",MP.fmt(M.pcomp)+" bar"],["Nhiệt độ cuối kỳ nén",MP.fmt(M.T2-273)+" °C",!M.fire],["Tự cháy",M.fire?"Có":"Không nổ được",!M.fire],["Thời gian cháy trễ",M.fire?MP.fmt(M.delay,1)+"° ("+MP.fmt(M.delay/(6*S.rpm)*1000,2)+" ms)":"—",M.delay>10],
+   ["Áp suất cháy lớn nhất",MP.fmt(M.pmax)+" bar",M.pmax>140],["Áp suất trong xi-lanh",MP.fmt(M.p(a),1)+" bar"],["Áp suất chỉ thị TB",MP.fmt(imep,1)+" bar"],["Công suất chỉ thị (4 xi-lanh)",MP.fmt(M.W*4*S.rpm/120/1000,1)+" kW"]],
+   readout:`<b>${MP.fmt(a)}°</b> · ${st[0]}<br>p ${MP.fmt(M.p(a),1)} bar${M.fire?"":" · không tự cháy"}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;const K=0.37/(E.B/2),R=r*K,L=E.Lr*K,PH=0.7;
+  let head=(r+E.Lr)*K+PH/2+0.06;
+  const eng=MP.single(api,{r:R,L,PH,head,K,xp:C.xp,bore:0.37,linerBot:0.55});
+  const bowl=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.05,10,32),mat(0x495057));bowl.rotation.x=Math.PI/2;bowl.position.y=PH/2-0.02;eng.piston.add(reg("piston",bowl));
+  const hd=box(1.4,0.8,1.0,mat(0xc3ccd8,{transparent:true,opacity:0.14}));hd.position.y=head+0.4;scene.add(hd);
+  const inj=new THREE.Group();inj.position.y=head;scene.add(inj);const ib=cyl(0.06,0.06,0.6,mat(0x343a40));ib.position.y=0.3;inj.add(reg("inj",ib));const it=cyl(0.02,0.04,0.08,mat(0xadb5bd,{metalness:0.8}));it.position.y=-0.02;inj.add(reg("inj",it));
+  const spM=new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true,opacity:0.75});spM.userData.keep=true;const sprays=[];
+  for(let i=0;i<6;i++){const g=new THREE.Group();g.rotation.y=i/6*MP.TAU;const c=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.3,10,1,true),spM);c.position.set(0.14,-0.08,0);c.rotation.z=Math.PI/2+0.45;g.add(c);g.position.y=head-0.04;scene.add(g);sprays.push(g)}
+  const glow=new THREE.Group();glow.position.set(-0.12,head,0.2);glow.rotation.x=0.5;scene.add(glow);const gm=mat(0x868e96,{metalness:0.6});const gb=cyl(0.035,0.035,0.55,gm);gb.position.y=0.25;glow.add(reg("glow",gb));
+  const tipM=new THREE.MeshStandardMaterial({color:0x495057});tipM.userData.keep=true;const tip=cyl(0.02,0.02,0.1,tipM);tip.position.y=-0.04;glow.add(tip);
+  const mkV=(x,col,key)=>{const g=new THREE.Group();g.position.set(x,head+0.01,-0.12);const vm=mat(col,{metalness:0.6});const d=cyl(0.12,0.09,0.035,vm);d.position.y=0.02;g.add(reg(key,d));const s=cyl(0.025,0.025,0.7,vm,12);s.position.y=0.37;g.add(reg(key,s));scene.add(g);return g};
+  const vIn=mkV(-0.18,0x1c7ed6,"vin"),vEx=mkV(0.18,0xe03131,"vex");
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c),col=new THREE.Color();
+  return{labels:[{k:"inj",t:"Vòi phun",p:()=>V3(0,head+0.75,0)},{k:"glow",t:"Bugi sấy",p:()=>V3(-0.3,head+0.6,0.55)},{k:"piston",t:"Piston có buồng cháy",p:()=>V3(0.5,eng.piston.position.y+0.3,0.3)},{k:"vin",t:"Xu-páp nạp",p:()=>V3(-0.45,head+0.6,-0.12)},{k:"vex",t:"Xu-páp thải",p:()=>V3(0.45,head+0.6,-0.12)},{k:"crank",t:"Trục khuỷu",p:()=>V3(0.55,-0.35,0.35)}],
+   tick:(dt,S,R)=>{if(S.play>0){S.ang=(S.ang+S.play*360*dt)%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    const M=R.M||model(S),a=m720(S.ang);eng.set(a);const ph=stroke(a)[1];let em=0;
+    if(ph==="in")col.set("#a5d8ff");else if(ph==="nen")col.set("#a5d8ff").lerp(new THREE.Color("#3b5bdb"),(a-180)/180);else col.set("#9c8f80");
+    if(M.fire&&a>=M.soc&&a<M.soc+120){col.set("#ff7a1a").lerp(new THREE.Color("#9c8f80"),Math.max(0,(a-M.soc-30)/90));em=Math.max(0,1-(a-M.soc)/50)*0.7}
+    eng.gasM.color.copy(col);eng.gasM.emissive.setHex(em?0xff5a00:0);eng.gasM.emissiveIntensity=em;
+    const on=a>=M.soi&&a<M.soi+8+12*S.load;sprays.forEach(g=>{g.visible=on});
+    tipM.emissive.setHex(S.glow?0xff6b00:0);tipM.emissiveIntensity=S.glow?1:0;
+    vIn.position.y=head+0.01-lift(a,IVO,IVC)*K*1.4;vEx.position.y=head+0.01-lift(a,EVO,EVC)*K*1.4}};
+ }});
+
+}
+</script>
+</body>
+</html>
