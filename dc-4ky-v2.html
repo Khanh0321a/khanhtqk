@@ -47,7 +47,7 @@ const cycle=ign=>{if(cache[ign])return cache[ign];
 document.head.insertAdjacentHTML("beforeend","<style>.lbl{background:#f8efdd!important;border:1px solid #d6bf98!important;color:#3a2e22!important;box-shadow:0 1px 2px #0002!important}</style>");
 MP.lesson({
  slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
- home:[1.2,2.3,7.2],target:[0.1,1.15,0],floor:-0.97,
+ home:[1.3,2.6,8.6],target:[0.1,1.3,0],floor:-0.97,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:[["#8cc4ee","Hỗn hợp nạp"],["#ff8c42","Đang cháy"],["#e2553a","Khí thải"],["#2b8f86","Nước làm mát"],["#e6b23c","Dầu bôi trơn"]],
  state:{ang:60,play:0.25,rpm:3000,ign:18,front:1},
@@ -252,7 +252,7 @@ MP.lesson({
   const cI=cams[0].c,cE=cams[1].c,ch=[[0.19,0],[0.1,-0.16],[-0.1,-0.16],[-0.19,0],[cI.x-0.36,cI.y],[cI.x-0.2,cI.y+0.3],[cI.x+0.1,cI.y+0.34],[(cI.x+cE.x)/2,cI.y+0.18],[cE.x-0.1,cE.y+0.34],[cE.x+0.2,cE.y+0.3],[cE.x+0.36,cE.y]].map(p=>new THREE.Vector3(p[0],p[1],ZF));
   // Xích cam: các mắt xích chạy dọc đường xích; thanh dẫn hướng hai bên
   const chC=new THREE.CatmullRomCurve3(ch,true),chL=chC.getLength(),NL=Math.round(chL/0.06),links=[];
-  const linkG=new THREE.BoxGeometry(0.055,0.03,0.05),linkM=mat(0x23272c,{metalness:0.6,roughness:0.35});
+  const linkG=new THREE.BoxGeometry(0.058,0.04,0.06),linkM=mat(0x23272c,{metalness:0.6,roughness:0.35});
   for(let i=0;i<NL;i++){const l=new THREE.Mesh(linkG,linkM);front.add(reg("belt",l));links.push(l)}
   const guideM=mat(0x7b8794,{roughness:0.7});
   for(const[a,b,o]of[[[-0.21,0.15],[cI.x-0.38,cI.y-0.3],-1],[[0.21,0.15],[cE.x+0.38,cE.y-0.3],1]]){const dx=b[0]-a[0],dy=b[1]-a[1],L2=Math.hypot(dx,dy);
@@ -299,9 +299,9 @@ MP.lesson({
     {k:"oil",t:"Các-te dầu",p:()=>V3(0.5,-0.62,0.05)},
     {k:"belt",t:"Xích cam",p:()=>api.S.front!==0?V3(-0.5,1.9,ZF+0.05):V3(0,-1e4,0)},
     {k:"belt",t:"Đĩa xích trục cam",p:()=>api.S.front!==0?V3(cE.x+0.2,cE.y+0.45,ZF):V3(0,-1e4,0)},
-    {k:"pump",t:"Bơm dầu",p:()=>api.S.front!==0?V3(0.62,-0.42,ZP):V3(0,-1e4,0)},
-    {k:"bal",t:"Trục cân bằng",p:()=>V3(-0.45,-0.75,-0.1)},
-    {k:"fly",t:"Bánh đà",p:()=>V3(-0.85,0.45,-1.15)}],
+    {k:"pump",t:"Bơm dầu",p:()=>api.S.front!==0?V3(0.72,-0.3,ZP):V3(0,-1e4,0)},
+    {k:"bal",t:"Trục cân bằng",p:()=>V3(-0.62,-0.9,-0.3)},
+    {k:"fly",t:"Bánh đà",p:()=>V3(1.05,-0.55,-1.15)}],
    update:()=>{},
    tick:(dt,S)=>{
     if(S.play>0){S.ang=(S.ang+S.play*360*Math.max(0,dt))%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
