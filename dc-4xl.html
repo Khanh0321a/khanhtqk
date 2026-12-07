@@ -12,7 +12,8 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="mp/core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="mp/core.js?v=7"></script>
 <script>
 {
 // ---------- Thông số (tham khảo 1NZ-FE; thanh truyền và mô hình áp suất giả định) ----------
@@ -44,7 +45,7 @@ const TT=(()=>{const one=[],tot=[];let sum=0;for(let a=0;a<720;a++){one.push(Tg(
 
 MP.lesson({
  slug:"dc-4xl",title:"Động cơ 4 xi-lanh thẳng hàng và thứ tự nổ",short:"4 xi-lanh và thứ tự nổ",
- home:[5.4,3.6,6.8],target:[0,0.9,0],floor:-0.95,
+ home:[0.6,2.2,9.6],target:[0,1.1,0],floor:-0.97,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:ST.map(s=>[s[1],s[0]]).concat([["#fff3bf","Tia lửa"]]),
  state:{ang:20,play:0.12,order:"1342",rpm:3000},
@@ -115,63 +116,109 @@ MP.lesson({
     ["Dao động mô-men tổng",MP.fmt(TT.min)+" … "+MP.fmt(TT.max)+" N·m"],["Dao động riêng xi-lanh 1",MP.fmt(TT.omin)+" … "+MP.fmt(TT.omax)+" N·m"],
     ["Công suất chỉ thị ở "+MP.fmt(S.rpm)+" v/ph",MP.fmt(P,1)+" kW"],["Số lần nổ mỗi giây",MP.fmt(S.rpm/60*2)]],
    readout:`<b>${MP.fmt(a)}°</b> · thứ tự ${ORDN[S.order]}<br>${fire>=0?"Xi-lanh "+(fire+1)+" đang sinh công":"Chưa xi-lanh nào sinh công"}`}},
+ hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:1.0,env:0.5,sun:2.4},
  build:api=>{
-  const{THREE,scene,mat,reg,box,cyl}=api;const K=0.01;
-  const R=r*K,L=E.Lr*K,PH=0.5,head=R+L+0.27+E.Sk/(E.CR-1)*K,XS=[-1.2,-0.4,0.4,1.2],SG=[1,-1,-1,1];
-  const steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
-  // Trục khuỷu quay quanh trục x
+  const{THREE,scene,mat,reg,cyl}=api;const K=0.01,TAU=MP.TAU,D2R=Math.PI/180;
+  const R=r*K,L=E.Lr*K,BR=E.B/2*K,CH=0.27,SK=0.21,DECK=(r+E.Lr)*K+CH+0.012,ZB=-0.55,XS=[-1.5,-0.5,0.5,1.5];
+  const Cc={body:0x3d4248,line:0x1e2226,teal:0x2b8f86,oil:0xe6b23c,piston:0xd3d6d9,crank:0xb7bbc0,rod:0x9aa0a6,steel:0xc4c8cc,dark:0x2a2e33};
+  const M={body:mat(Cc.body,{metalness:0.15,roughness:0.75}),piston:mat(Cc.piston,{metalness:0.35,roughness:0.45}),crank:mat(Cc.crank,{metalness:0.45,roughness:0.42}),
+   rod:mat(Cc.rod,{metalness:0.45,roughness:0.45}),steel:mat(Cc.steel,{metalness:0.5,roughness:0.38}),dark:mat(Cc.dark,{metalness:0.3,roughness:0.6}),teal:mat(Cc.teal,{roughness:0.6})};
+  const lineM=new THREE.LineBasicMaterial({color:Cc.line});
+  const edge=(o,th=35)=>{o.traverse(m=>{if(m.isMesh)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,th),lineM))});return o};
+  const V2=p=>new THREE.Vector2(p[0],p[1]);
+  const slab=(pts,m,holes=[],z0=ZB,z1=0)=>{const s=new THREE.Shape(pts.map(V2));holes.forEach(h=>s.holes.push(new THREE.Path(h.map(V2))));const g=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false,curveSegments:32});g.translate(0,0,z0);return edge(new THREE.Mesh(g,m))};
+  const xcyl=(rad,len,m,seg=40)=>{const c=cyl(rad,rad,len,m,seg);c.rotation.z=Math.PI/2;return c};
+  const extr=(shape,depth,m,bev=0.008)=>{const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:36});g.translate(0,0,-depth/2);return new THREE.Mesh(g,m)};
+  const lathe=(pts,m)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(V2),56),m);
+  const add=(k,o)=>{scene.add(reg(k,o));return o};
+  // ---------- Thân máy cắt dọc qua tâm 4 xi-lanh ----------
+  const X0=-2.05,X1=2.05,YL=0.75,D=DECK;
+  const outer=[[X0,-0.35],[X1,-0.35],[X1,D],[X0,D]],holes=[];
+  for(const x of XS)holes.push([[x-BR,YL],[x+BR,YL],[x+BR,D+0.001],[x-BR,D+0.001]]);
+  // gộp lỗ xi-lanh với khoang trục khuỷu: vẽ thành nhiều mảnh
+  for(let i=0;i<=4;i++){const xa=i===0?X0:XS[i-1]+BR,xb=i===4?X1:XS[i]-BR;add("block",slab([[xa,YL],[xb,YL],[xb,D],[xa,D]],M.body))}
+  for(const s of[-1,1]){const x=s<0?X0:X1;const j=slab([[x-s*0.06,YL+0.3],[x-s*0.16,YL+0.3],[x-s*0.16,D-0.12],[x-s*0.06,D-0.12]],M.teal,[],-0.08,0.002);scene.add(reg("cool",j))}
+  // vách đỡ ổ trục chính (5 ổ) và vách hộp trục khuỷu
+  const brg=[];for(let i=0;i<5;i++){const x=-2+i;const w=i===0||i===4?0.2:0.16,h=[];for(let k=0;k<=24;k++){const t=k/24*TAU;h.push([x+0.235*Math.cos(t),0.235*Math.sin(t)])}
+   add("block",slab([[x-w/2,-0.35],[x+w/2,-0.35],[x+w/2,YL],[x-w/2,YL]],M.body,[h.reverse()]));}
+  add("block",slab([[X0,-0.35],[X0+0.1,-0.35],[X0+0.1,YL],[X0,YL]],M.body));add("block",slab([[X1-0.1,-0.35],[X1,-0.35],[X1,YL],[X1-0.1,YL]],M.body));
+  const back=new THREE.Mesh(new THREE.BoxGeometry(X1-X0,D+0.35,0.04),M.body);back.position.set(0,(D-0.35)/2,ZB+0.02);scene.add(back);
+  // Nắp máy: 4 buồng cháy mái vát, bugi giữa mỗi buồng, hai trục cam phía trên
+  const HP=[[X0,D]];for(const x of XS)HP.push([x-BR,D],[x-0.15,D+0.1],[x+0.15,D+0.1],[x+BR,D]);HP.push([X1,D],[X1,D+0.7],[X0,D+0.7]);
+  add("block",slab(HP,M.body));
+  const gk=new THREE.Mesh(new THREE.BoxGeometry(X1-X0,0.025,0.6),mat(0xc0392b,{roughness:0.6}));gk.position.set(0,D,-0.3);scene.add(gk);
+  const cover=slab([[X0+0.05,D+0.7],[X1-0.05,D+0.7],[X1-0.15,D+1.15],[X0+0.15,D+1.15]],mat(0x59606a,{metalness:0.2,roughness:0.6}),[[[X0+0.13,D+0.73],[X0+0.22,D+1.09],[X1-0.22,D+1.09],[X1-0.13,D+0.73]]]);add("block",cover);
+  const camL=[];for(const z of[-0.18,-0.42]){const c=new THREE.Group();c.position.set(0,D+0.92,z);scene.add(c);c.add(reg("cam",xcyl(0.07,4.0,M.steel)));
+   const lobeS=new THREE.Shape();for(let k=0;k<=48;k++){const t=k/48*TAU,rr=0.11+0.06*Math.max(0,Math.cos(t))**2;k?lobeS.lineTo(rr*Math.cos(t),rr*Math.sin(t)):lobeS.moveTo(rr*Math.cos(t),rr*Math.sin(t))}
+   const lobes=XS.map((x,i)=>{const l=extr(lobeS,0.12,M.steel,0.006);l.rotation.y=Math.PI/2;const g=new THREE.Group();g.position.x=x;g.add(l);c.add(reg("cam",g));return g});camL.push({c,lobes,ex:z<-0.3})}
+  // Các-te dầu
+  add("oil",slab([[X0+0.1,-0.35],[X1-0.1,-0.35],[X1-0.2,-0.95],[X0+0.2,-0.95]],M.body,[[[X0+0.18,-0.38],[X0+0.26,-0.88],[X1-0.26,-0.88],[X1-0.18,-0.38]].reverse()]));
+  const oil=new THREE.Mesh(new THREE.BoxGeometry(3.6,0.22,0.5),mat(Cc.oil,{roughness:0.35}));oil.position.set(0,-0.76,-0.27);scene.add(reg("oil",oil));
+  // ---------- Trục khuỷu phẳng 180°: chốt 1 và 4 cùng phía, chốt 2 và 3 phía đối diện ----------
   const crank=new THREE.Group();scene.add(crank);
-  for(const x0 of[-1.6,-0.8,0,0.8,1.6]){const j=cyl(0.12,0.12,0.22,steel);j.rotation.z=Math.PI/2;j.position.x=x0;crank.add(reg("crank",j))}
-  XS.forEach((x0,i)=>{const s=SG[i];
-   const pin=cyl(0.1,0.1,0.3,steel);pin.rotation.z=Math.PI/2;pin.position.set(x0,s*R,0);crank.add(reg("crank",pin));
-   for(const dx of[-0.21,0.21]){const web=box(0.08,R+0.2,0.3,steel);web.position.set(x0+dx,s*R/2,0);crank.add(reg("crank",web));
-    const cw=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.08,32,1,false,0,Math.PI),steel);cw.rotation.z=Math.PI/2;cw.rotation.x=s>0?Math.PI/2:-Math.PI/2;cw.position.x=x0+dx;crank.add(reg("crank",cw))}});
-  const fly=new THREE.Group();fly.position.x=-1.95;crank.add(fly);
-  const fw=cyl(0.75,0.75,0.12,mat(0x5c6b7d,{metalness:0.6}),48);fw.rotation.z=Math.PI/2;fly.add(reg("fly",fw));
-  const mk=box(0.14,0.16,0.08,mat(0xe03131));mk.position.set(-0.07,0.68,0);fly.add(reg("fly",mk));
-  const pul=cyl(0.22,0.22,0.12,mat(0x343a40),32);pul.rotation.z=Math.PI/2;pul.position.x=1.85;crank.add(reg("crank",pul));
-  // Piston, thanh truyền, khí, bugi cho từng xi-lanh
-  const pm=mat(0xc9ced6,{metalness:0.5,roughness:0.4}),rm=mat(0x5c6b7d,{metalness:0.5});
-  const cyls=XS.map((x0,i)=>{
-   const rod=box(0.09,L,0.09,rm);rod.position.x=x0;scene.add(reg("piston",rod));
-   const pis=cyl(0.36,0.36,PH,pm,40);pis.position.x=x0;scene.add(reg("piston",pis));
-   const gm=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.6});gm.userData.keep=true;
-   const gg=new THREE.CylinderGeometry(0.36,0.36,1,40);gg.translate(0,0.5,0);const gas=new THREE.Mesh(gg,gm);gas.position.x=x0;scene.add(gas);
-   const liner=new THREE.Mesh(new THREE.CylinderGeometry(0.375,0.375,head-0.5,40,1,true),mat(0xadb5bd,{side:THREE.DoubleSide,transparent:true,opacity:0.18}));liner.position.set(x0,(head+0.5)/2,0);scene.add(reg("block",liner));
-   const plug=new THREE.Group();plug.position.set(x0,head,0);scene.add(plug);
-   const ce=cyl(0.05,0.05,0.36,mat(0xf1f3f5));ce.position.y=0.3;plug.add(reg("plug",ce));
-   const coil=box(0.16,0.22,0.16,mat(0x212529));coil.position.y=0.56;plug.add(reg("plug",coil));
-   const sm=new THREE.MeshBasicMaterial({color:0xfff3bf});sm.userData.keep=true;
-   const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,16,12),sm);spark.position.set(x0,head-0.06,0);scene.add(spark);
-   const light=new THREE.PointLight(0xffa94d,0,2);light.position.copy(spark.position);scene.add(light);
-   return{x0,rod,pis,gas,gm,spark,light,coil}});
-  const hd=box(3.3,0.5,1.0,mat(0xc3ccd8,{transparent:true,opacity:0.16}));hd.position.y=head+0.25;scene.add(reg("block",hd));
-  const pan=box(3.6,0.3,1.1,mat(0xf59f00,{transparent:true,opacity:0.3}));pan.position.y=-0.75;scene.add(pan);
+  for(let i=0;i<5;i++){const j=xcyl(0.22,0.24,M.crank);j.position.x=-2+i;crank.add(reg("crank",j))}
+  const web=new THREE.Shape(),CW=0.55,w1=200*D2R,w2=340*D2R;web.moveTo(CW*Math.cos(w1),CW*Math.sin(w1));web.absarc(0,0,CW,w1,w2,false);web.lineTo(0.27,R);web.absarc(0,R,0.27,0,Math.PI,false);web.closePath();
+  XS.forEach((x,i)=>{const th=new THREE.Group();th.position.x=x;th.rotation.x=(i===1||i===2)?Math.PI:0;crank.add(th);
+   for(const dx of[-0.3,0.3]){const w=edge(extr(web,0.12,M.crank,0.012),40);w.rotation.y=Math.PI/2;w.position.x=dx;th.add(reg("crank",w))}
+   const pin=xcyl(0.18,0.5,M.crank);pin.position.y=R;th.add(reg("crank",pin))});
+  const nose=xcyl(0.16,0.5,M.crank);nose.position.x=-2.35;crank.add(nose);
+  const pul=new THREE.Group();pul.position.x=-2.5;crank.add(reg("pulley",pul));const pd=edge(xcyl(0.36,0.14,M.dark,48),30);pul.add(pd);for(const dx of[-0.04,0.04]){const g=xcyl(0.37,0.02,M.steel,48);g.position.x=dx;pul.add(g)}
+  const fly=new THREE.Group();fly.position.x=2.35;crank.add(reg("fly",fly));fly.add(edge(xcyl(0.8,0.1,M.dark,72),30));
+  const ringS=new THREE.Shape();const NT=90;for(let k=0;k<NT;k++){const a=k/NT*TAU,p=TAU/NT;[[0.86,a-0.27*p],[0.9,a-0.11*p],[0.9,a+0.11*p],[0.86,a+0.27*p]].forEach(([q,b],m)=>k||m?ringS.lineTo(q*Math.cos(b),q*Math.sin(b)):ringS.moveTo(q*Math.cos(b),q*Math.sin(b)))}
+  const rh=new THREE.Path();rh.absarc(0,0,0.79,0,TAU,true);ringS.holes.push(rh);const ring=extr(ringS,0.08,M.steel,0);ring.rotation.y=Math.PI/2;fly.add(ring);
+  // ---------- Thanh truyền, piston, bugi, khí và hiệu ứng cho từng xi-lanh ----------
+  const rs=new THREE.Shape(),bi=Math.atan2(0.27,0.13),sa=Math.atan2(-0.132,0.09);
+  rs.moveTo(0.13,0.27);rs.lineTo(0.09,L-0.132);rs.absarc(0,L,0.16,sa,Math.PI-sa,false);rs.lineTo(-0.13,0.27);rs.absarc(0,0,0.3,Math.PI-bi,bi+TAU,false);
+  const hh1=new THREE.Path();hh1.absarc(0,0,0.195,0,TAU,true);const hh2=new THREE.Path();hh2.absarc(0,L,0.092,0,TAU,true);rs.holes.push(hh1,hh2);
+  const rodGeo=(()=>{const m=extr(rs,0.16,M.rod,0.01);return m.geometry})();
+  const pr=BR-0.004,gr=(y0,y1)=>[[pr,y1],[pr-0.022,y1],[pr-0.022,y0],[pr,y0]];
+  const pGeo=new THREE.LatheGeometry([[0.001,CH],[pr-0.008,CH],[pr,CH-0.008],...gr(0.215,0.232),...gr(0.175,0.19),...gr(0.12,0.145),[pr,-SK],[pr-0.03,-SK],[pr-0.03,0.13],[0.001,0.17]].map(V2),56);
+  const pMat=mat(Cc.piston,{metalness:0.35,roughness:0.45,side:THREE.DoubleSide});
+  const gasFrag="uniform vec3 uBase,uCore,uMid,uRim;uniform float uAlpha,uReach,uFlame;uniform vec2 uC;varying vec2 vW;void main(){vec4 c=vec4(uBase,uAlpha);if(uFlame>0.0){float k=distance(vW,uC)/max(uReach,0.001);vec3 f=mix(uCore,uMid,smoothstep(0.0,0.6,k));f=mix(f,uRim,smoothstep(0.6,1.0,k));float inside=1.0-smoothstep(0.86,1.04,k);c=mix(c,vec4(f,0.93),inside*uFlame);}gl_FragColor=c;}";
+  const flat=(pts,c,ro,sc=1)=>{const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true});m.userData.keep=true;const o=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p=>V2([p[0]*sc,p[1]*sc])))),m);o.renderOrder=ro;return o};
+  const starPts=[];for(let k=0;k<16;k++){const a=k/16*TAU+Math.PI/16,q=k%2?0.04:0.1;starPts.push([q*Math.cos(a),q*Math.sin(a)])}
+  const arPts=[[-0.03,-0.13],[0.03,-0.13],[0.03,0.02],[0.075,0.02],[0,0.12],[-0.075,0.02],[-0.03,0.02]];
+  const CYL=XS.map((x,i)=>{
+   const rod=new THREE.Group();scene.add(rod);rod.add(reg("rod",edge(new THREE.Mesh(rodGeo,M.rod),40)));const rIn=new THREE.Group();rod.add(rIn);
+   const pis=new THREE.Group();pis.position.x=x;scene.add(pis);pis.add(reg("piston",new THREE.Mesh(pGeo,pMat)));
+   for(const y of[0.2235,0.1825,0.1325]){const t=new THREE.Mesh(new THREE.TorusGeometry(pr-0.009,0.008,6,48),M.dark);t.rotation.x=Math.PI/2;t.position.y=y;pis.add(t)}
+   const pp=cyl(0.09,0.09,0.6,M.steel);pp.rotation.x=Math.PI/2;pis.add(pp);
+   const plug=new THREE.Group();plug.position.set(x,D+0.1,0);scene.add(plug);
+   plug.add(reg("plug",lathe([[0.001,-0.1],[0.03,-0.1],[0.035,-0.05],[0.06,-0.05],[0.06,0.12],[0.075,0.12],[0.075,0.22],[0.045,0.24],[0.04,0.95],[0.001,0.97]],mat(0xeeeae2,{roughness:0.35}))));
+   const coil=cyl(0.09,0.09,0.32,M.dark,20);coil.position.y=1.12;plug.add(reg("plug",coil));
+   const U={uBase:{value:new THREE.Color(0xbfe3ff)},uAlpha:{value:0.4},uC:{value:new THREE.Vector2(x,D)},uReach:{value:0.01},uFlame:{value:0},uCore:{value:new THREE.Color(0xfff4c2)},uMid:{value:new THREE.Color(0xffae3a)},uRim:{value:new THREE.Color(0xe6502a)}};
+   const gm=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:"varying vec2 vW;void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xy;gl_Position=projectionMatrix*viewMatrix*w;}",fragmentShader:gasFrag});
+   const gg=new THREE.ShapeGeometry(new THREE.Shape([[x-BR+0.004,0],[x+BR-0.004,0],[x+BR-0.004,D],[x+0.15,D+0.095],[x-0.15,D+0.095],[x-BR+0.004,D]].map(V2))),gp=gg.attributes.position,gb=[];
+   for(let k=0;k<gp.count;k++)if(Math.abs(gp.getY(k))<1e-6)gb.push(k);const gas=new THREE.Mesh(gg,gm);gas.position.z=0.004;gas.renderOrder=5;scene.add(gas);
+   const sp=new THREE.Group();sp.add(flat(starPts,0x1d2430,41,1.3),flat(starPts,0xffdd3c,42));sp.position.set(x,D+0.01,0.06);scene.add(sp);
+   const ar=new THREE.Group(),af=flat(arPts,0x2f80d0,31);ar.add(flat(arPts,0x1d2430,30,1.22),af);scene.add(ar);
+   return{x,rod,pis,U,gp,gb,sp,ar,af}});
+  const light=new THREE.PointLight(0xffa94d,0,3);scene.add(light);
   const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
-  const C1=new THREE.Color(),C2=new THREE.Color();
   return{
-   labels:XS.map((x0,i)=>({k:"block",t:"Xi-lanh "+(i+1),p:()=>V3(x0,head+0.78,0.3)})).concat([
-    {k:"crank",t:"Trục khuỷu",p:()=>V3(0.8,-0.45,0.5)},
-    {k:"fly",t:"Bánh đà",p:()=>V3(-1.95,0.95,0)},
-    {k:"crank",t:"Puly",p:()=>V3(1.95,0.35,0)}]),
+   labels:[...XS.map((x,i)=>({k:"plug",t:"Xi-lanh "+(i+1),p:()=>V3(x,D+1.55,0)})),{k:"crank",t:"Trục khuỷu",p:()=>V3(0,-0.25,0.6)},{k:"fly",t:"Bánh đà",p:()=>V3(2.35,0.95,0)},
+    {k:"pulley",t:"Puly",p:()=>V3(-2.5,0.55,0)},{k:"cam",t:"Trục cam",p:()=>V3(0.95,D+1.32,0)},{k:"oil",t:"Các-te dầu",p:()=>V3(1.2,-0.62,0.05)},{k:"cool",t:"Áo nước",p:()=>V3(X1-0.11,D-0.25,0.05)}],
    update:()=>{},
    tick:(dt,S)=>{
-    if(S.play>0){S.ang=(S.ang+S.play*360*dt)%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
-    crank.rotation.x=rad(S.ang);
-    cyls.forEach((c,i)=>{const a=loc(S,i),t=rad(a);
-     const yp=xp(a)*K,py=R*Math.cos(t),pz=R*Math.sin(t);
-     c.pis.position.y=yp;const dy=yp-py,dz=-pz;c.rod.position.set(c.x0,py+dy/2,pz+dz/2);c.rod.rotation.x=Math.atan2(dz,dy);
-     const top=yp+PH/2;c.gas.position.y=top;c.gas.scale.y=Math.max(0.01,head-top);
-     const s=stIdx(a),sp=360-IGN;let em=0;
-     if(s===1){C1.set(ST[0][1]);C2.set(ST[1][1]);C1.lerp(C2,(a-180)/180);}else C1.set(ST[s][1]);
-     if(a>=sp&&a<EVO){C1.set("#ff7a1a").lerp(C2.set("#9c8f80"),Math.max(0,Math.min(1,(a-sp-40)/120)));em=Math.max(0,1-(a-sp)/60)*0.6}
-     if(a>=EVO)C1.set(ST[3][1]);
-     c.gm.color.copy(C1);c.gm.emissive.setHex(em>0?0xff5a00:0);c.gm.emissiveIntensity=em;
-     const on=a>=sp&&a<sp+14;c.spark.visible=on;c.light.intensity=on?3:0});
-   }};
+    if(S.play>0){S.ang=(S.ang+S.play*360*Math.max(0,dt))%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    const th=rad(S.ang);crank.rotation.x=th;let lit=false;
+    for(const k of camL){k.c.rotation.x=th/2;k.lobes.forEach((l,i)=>{l.rotation.x=-rad(ORD[S.order][i])/2+(k.ex?rad(630):rad(90))/2*-1})}
+    CYL.forEach((c,i)=>{const a=loc(S,i),t=rad(a),yp=xp(a)*K;c.pis.position.y=yp;
+     const py=R*Math.cos(t),pz=R*Math.sin(t);c.rod.position.set(c.x,py,pz);c.rod.rotation.set(Math.atan2(-pz,yp-py),0,0);
+     const tp=yp+CH;for(const k of c.gb)c.gp.setY(k,tp);c.gp.needsUpdate=true;
+     const U=c.U,sp=360-IGN,am=m720(a),sS=m720(am-sp),cAir=0xbfe3ff,cDense=0x6f9fe0,cBurn=0x9d8478;U.uFlame.value=0;
+     if(sS<60){U.uBase.value.set(cDense);U.uAlpha.value=0.74;U.uFlame.value=1;U.uReach.value=0.03+0.8*(sS/60)}
+     else if(sS<200){const e=(sS-60)/140;U.uFlame.value=Math.max(0,1-e*2.2);U.uReach.value=0.85;U.uBase.value.set(0xffae3a).lerp(new THREE.Color(cBurn),Math.min(1,e*1.6));U.uAlpha.value=0.82-0.1*e}
+     else if(am>=540||am>=sp){U.uBase.value.set(cBurn);U.uAlpha.value=0.7*(1-Math.min(1,(am-540)/180))+0.08}
+     else if(am<180){U.uBase.value.set(cAir);U.uAlpha.value=0.2+0.38*am/180}
+     else{const e=(am-180)/(sp-180);U.uBase.value.set(cAir).lerp(new THREE.Color(cDense),e);U.uAlpha.value=0.58+0.16*e}
+     const on=sS<24;c.sp.visible=on;c.sp.scale.setScalar(0.6+0.4*Math.min(1,sS/6));if(on){lit=true;light.position.set(c.x,D,0.2)}
+     const st=stIdx(am),down=st===0||st===2;c.ar.rotation.z=down?Math.PI:0;c.ar.position.set(c.x,yp+0.02,0.45);c.af.material.color.set([0x2f80d0,0x2f80d0,0xd4352a,0x8a6d5a][st]);c.ar.scale.setScalar(st===2?1.25:1)});
+    light.intensity=lit?3:0}};
  },
 });
 }
+
 </script>
 </body>
 </html>
