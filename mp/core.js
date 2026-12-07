@@ -3,11 +3,11 @@ window.MP=(()=>{
 const TAU=Math.PI*2;
 // Danh mục: [slug, tên bài, sẵn sàng]
 const CAT=[
- {id:"dong-co",t:"Động cơ đốt trong",ls:[["dc-4ky","Chu trình 4 kỳ",1],["dc-2ky","Động cơ 2 kỳ"],["dc-4xl","Động cơ 4 xi-lanh và thứ tự nổ"],["dc-vvt","Phối khí thay đổi (VVT)"],["dc-diesel","Động cơ diesel"],["dc-wankel","Động cơ piston quay (Wankel)"],["dc-lammat","Hệ thống làm mát"],["dc-boitron","Hệ thống bôi trơn"]]},
+ {id:"dong-co",t:"Động cơ đốt trong",ls:[["dc-4ky","Chu trình 4 kỳ",1],["dc-2ky","Động cơ 2 kỳ"],["dc-4xl","Động cơ 4 xi-lanh và thứ tự nổ",1],["dc-vvt","Phối khí thay đổi (VVT)"],["dc-diesel","Động cơ diesel"],["dc-wankel","Động cơ piston quay (Wankel)"],["dc-lammat","Hệ thống làm mát"],["dc-boitron","Hệ thống bôi trơn"]]},
  {id:"nhien-lieu",t:"Nhiên liệu và nạp khí",ls:[["nl-chehoakhi","Bộ chế hòa khí"],["nl-phunxang","Phun xăng điện tử"],["nl-turbo","Tăng áp turbo"]]},
  {id:"danh-lua",t:"Đánh lửa",ls:[["dl-bochia","Bộ chia điện và tiếp điểm"],["dl-som","Góc đánh lửa sớm"],["dl-dientu","Đánh lửa điện tử"]]},
- {id:"hop-so",t:"Ly hợp và hộp số",ls:[["hs-lyhop","Ly hợp ma sát"],["hs-san","Hộp số sàn"],["hs-bienmo","Biến mô thủy lực"],["hs-tudong","Hộp số tự động hành tinh"],["hs-dct","Hộp số ly hợp kép"]]},
- {id:"truyen-luc",t:"Truyền lực",ls:[["tl-visai","Vi sai"],["tl-lsd","Vi sai hạn chế trượt"],["tl-cacdang","Trục các-đăng và khớp nối"],["tl-4wd","Dẫn động bốn bánh"]]},
+ {id:"hop-so",t:"Ly hợp và hộp số",ls:[["hs-lyhop","Ly hợp ma sát",1],["hs-san","Hộp số sàn"],["hs-bienmo","Biến mô thủy lực"],["hs-tudong","Hộp số tự động hành tinh"],["hs-dct","Hộp số ly hợp kép"]]},
+ {id:"truyen-luc",t:"Truyền lực",ls:[["tl-visai","Vi sai",1],["tl-lsd","Vi sai hạn chế trượt"],["tl-cacdang","Trục các-đăng và khớp nối"],["tl-4wd","Dẫn động bốn bánh"]]},
  {id:"lai",t:"Hệ thống lái",ls:[["l-ackermann","Hình thang lái"],["l-truvit","Cơ cấu lái trục vít – ê cu bi"],["l-troluc","Trợ lực lái"]]},
  {id:"phanh",t:"Hệ thống phanh",ls:[["p-dia","Phanh đĩa dẫn động thủy lực"],["p-abs","ABS chống bó cứng"],["p-trong","Phanh tang trống và phanh tay"]]},
  {id:"treo",t:"Hệ thống treo",ls:[["t-tayDon","Treo độc lập tay đòn kép"],["t-cauLien","Cầu sau liền"],["t-macpherson","Treo MacPherson"]]},
@@ -53,6 +53,7 @@ const lesson=D=>{
   ring:(ro,ri,len,m,seg=64)=>{const s=new THREE.Shape();s.absarc(0,0,ro,0,TAU,false);const h=new THREE.Path();h.absarc(0,0,ri,0,TAU,true);s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:false,curveSegments:seg});g.translate(0,0,-len/2);return new THREE.Mesh(g,m)},
   box:(x,y,z,m)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m),
   cyl:(r1,r2,h,m,seg=32)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m),
+  gear:(r,n,w,m,h=0.06,r2)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry((r2??r)-h,r-h,w,Math.max(24,n*2)),m);g.add(b);const tw=Math.PI*2*r/n*0.5;for(let i=0;i<n;i++){const a=i/n*TAU;const t=new THREE.Mesh(new THREE.BoxGeometry(h,w,tw),m);const rr=((r2??r)+r)/2-h/2;t.position.set(Math.cos(a)*rr,0,Math.sin(a)*rr);t.rotation.y=-a;g.add(t)}return g},
   S:Object.assign({},D.state),R:{}};
  const model=D.build(api);
  const labs=(model.labels||D.labels||[]).map(l=>{const el=document.createElement("div");el.className="lbl";el.textContent=l.t;$("#labels").appendChild(el);return Object.assign({el},l)});
