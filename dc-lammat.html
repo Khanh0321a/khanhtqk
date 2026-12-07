@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hệ thống làm mát</title>
+<meta name="description" content="Mô phỏng 3D tương tác hệ thống làm mát động cơ bằng nước – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Mô hình nhiệt đơn giản, số liệu giả định cỡ xe du lịch 1,5 L
+const CAP=40,TOP=82,TFULL=95,FON=98,FOFF=93,SPD=20;          // kJ/K; °C; thời gian mô phỏng nhanh ×20
+const sim={T:25,fan:false,t:0,hist:[]};
+const xOpen=(T,f)=>f==="mo"?1:f==="dong"?0:Math.max(0,Math.min(1,(T-TOP)/(TFULL-TOP)));
+const calc=S=>{const x=xOpen(sim.T,S.fault),Qin=2+28*S.load,UA0=0.08+0.05*Math.pow(S.v,0.8)+(sim.fan?1.2:0),UA=UA0*0.3/(UA0+0.3),Qr=UA*(0.04+0.96*x)*Math.max(0,sim.T-S.ta),Ql=0.06*(sim.T-S.ta);return{x,Qin,Qr,Ql,UA}};
+const step=(dt,S)=>{const c=calc(S);sim.T+=(c.Qin-c.Qr-c.Ql)/CAP*dt;sim.T=Math.min(sim.T,128);
+ const fanOK=S.fault!=="quat";if(fanOK){if(sim.T>=FON)sim.fan=true;if(sim.T<=FOFF)sim.fan=false}else sim.fan=false;
+ sim.t+=dt;if(!sim.hist.length||sim.t-sim.hist[sim.hist.length-1][0]>2)sim.hist.push([sim.t,sim.T]);while(sim.hist.length&&sim.hist[0][0]<sim.t-600)sim.hist.shift()};
+const tcol=(T,THREE)=>new THREE.Color().setHSL(Math.max(0,0.62-0.62*Math.max(0,Math.min(1,(T-20)/90))),0.75,0.5);
+MP.lesson({
+ slug:"dc-lammat",title:"Hệ thống làm mát bằng nước",short:"Hệ thống làm mát",
+ home:[1.2,2.4,5.6],target:[0.2,0,0],floor:-1.4,
+ hint:"Kéo để xoay · Cuộn để phóng to · Thời gian mô phỏng nhanh gấp 20 lần",
+ legend:[["#339af0","Nước làm mát nguội"],["#e03131","Nước làm mát nóng"],["#868e96","Két nước"]],
+ state:{load:0.3,v:0,ta:30,fault:"ok",cold:1},
+ overview:`<h2>Giữ động cơ ở khoảng 90 °C</h2>
+<p>Chỉ khoảng 30–35 % năng lượng nhiên liệu thành công có ích; khoảng một phần ba đi vào thành xi-lanh và nắp máy. Hệ thống làm mát mang lượng nhiệt này ra két nước để động cơ không quá nóng. Nhưng động cơ cũng không được quá nguội: dưới khoảng 80 °C dầu bôi trơn đặc, xăng bay hơi kém, tốn nhiên liệu và mòn nhanh. Nhiệm vụ thật sự là <b>giữ nhiệt độ ổn định</b>.</p>
+<h3>Đường đi của nước làm mát</h3>
+<p><b>Bơm nước</b> (dẫn động bằng dây đai) đẩy nước vào <b>áo nước</b> quanh xi-lanh và nắp máy. Nước nóng ra ở <b>van hằng nhiệt</b>. Khi máy nguội, van đóng, nước đi tắt qua đường <b>bypass</b> về bơm để máy nóng nhanh. Khi nước đạt khoảng ${TOP} °C, sáp trong van nở ra đẩy van mở dần, nước qua <b>két nước</b> tỏa nhiệt rồi về bơm. Van mở hoàn toàn ở khoảng ${TFULL} °C.</p>
+<h3>Quạt và nắp két</h3>
+<p>Khi xe chạy, gió thổi qua két. Khi xe đứng yên hoặc tải nặng, ECU bật <b>quạt điện</b> ở khoảng ${FON} °C và tắt ở ${FOFF} °C. <b>Nắp két</b> giữ áp suất khoảng 1,1 bar nên nước sôi ở khoảng 120 °C thay vì 100 °C. Bình nước phụ nhận phần nước nở ra khi nóng.</p>
+<div class="f">Q<sub>két</sub> = k·A · x<sub>van</sub> · (T<sub>nước</sub> − T<sub>không khí</sub>)</div>
+<p class="note" style="margin-top:6px">Mô hình nhiệt và hệ số truyền nhiệt là giả định để thấy xu hướng; thời gian mô phỏng chạy nhanh gấp ${SPD} lần.</p>`,
+ parts:[["jacket","Áo nước","Khoang rỗng đúc liền trong thân máy và nắp máy, bao quanh xi-lanh và buồng cháy."],["pump","Bơm nước","Bơm ly tâm do dây đai từ trục khuỷu kéo, lưu lượng tăng theo tốc độ động cơ."],["thermo","Van hằng nhiệt","Viên sáp nở khi nóng đẩy van mở. Hỏng kẹt mở thì máy lâu nóng; kẹt đóng thì máy quá nhiệt."],["rad","Két nước","Ống dẹt và lá tản nhiệt bằng nhôm, nhiệt truyền ra không khí đi qua."],["fan","Quạt điện","ECU bật quạt theo cảm biến nhiệt độ nước, nhất là khi xe đứng yên."],["hose","Ống nước và bypass","Ống trên đưa nước nóng ra két, ống dưới đưa nước nguội về bơm, đường bypass cho nước đi tắt khi máy nguội."],["tank","Bình nước phụ","Chứa nước nở ra khi nóng và trả lại khi nguội; mức nước kiểm tra ở bình này."]],
+ steps:[
+  ["Khởi động nguội","Nước 25 °C: van hằng nhiệt đóng, nước chỉ quay vòng qua bypass trong động cơ. Nhiệt không ra két nên máy nóng nhanh.",{cold:1,load:0.3,v:0,ta:30,fault:"ok"},"thermo"],
+  ["Van bắt đầu mở","Khi nước gần 82 °C, van hằng nhiệt hé mở: một phần nước bắt đầu chảy qua két.",{setT:84,load:0.3,v:40,fault:"ok"},"thermo"],
+  ["Chạy đường trường","80 km/h, tải 50 %: gió qua két nhiều, van mở một phần, nhiệt độ ổn định khoảng 90 °C.",{load:0.5,v:80,ta:30,fault:"ok"},"rad"],
+  ["Kẹt xe trời nóng","Đứng yên, trời 38 °C: không có gió, nhiệt độ tăng đến khoảng 98 °C thì quạt bật, rồi dao động quanh 93–98 °C.",{load:0.3,v:0,ta:38,fault:"ok",setT:90},"fan"],
+  ["Van hằng nhiệt kẹt mở","Trời 15 °C, chạy 80 km/h nhẹ tải: nước luôn qua két, nước chỉ khoảng 40 °C, máy không đạt nhiệt độ làm việc, tốn nhiên liệu, máy sưởi kém.",{cold:1,load:0.2,v:80,ta:15,fault:"mo"},"thermo"],
+  ["Van hằng nhiệt kẹt đóng","Nước không ra được két: nhiệt độ vượt 110 °C, đèn báo nóng sáng. Phải dừng xe ngay để tránh cong nắp máy, thổi gioăng.",{setT:85,load:0.5,v:60,ta:30,fault:"dong"},"thermo"],
+  ["Quạt hỏng khi kẹt xe","Xe đứng yên, quạt không chạy: két không thoát được nhiệt, máy quá nhiệt dù van hằng nhiệt mở hoàn toàn.",{setT:90,load:0.35,v:0,ta:35,fault:"quat"},"fan"]],
+ controls:[{key:"load",label:"Tải động cơ",type:"range",min:0.05,max:1,step:0.05,fmt:v=>MP.fmt(v*100)+" %"},{key:"v",label:"Tốc độ xe (gió qua két)",type:"range",min:0,max:120,step:5,unit:"km/h"},{key:"ta",label:"Nhiệt độ không khí",type:"range",min:0,max:45,step:1,unit:"°C"},
+  {key:"fault",label:"Tình trạng",type:"seg",options:[["ok","Bình thường"],["mo","Van kẹt mở"],["dong","Van kẹt đóng"],["quat","Quạt hỏng"]]}],
+ chartNote:"Đồ thị trên: nhiệt độ nước làm mát trong 10 phút (thời gian mô phỏng) gần nhất; vùng xanh là nhiệt độ làm việc, vạch đỏ là ngưỡng quá nhiệt. Đồ thị dưới: độ mở van hằng nhiệt theo nhiệt độ nước.",
+ charts:[
+  {title:"Nhiệt độ nước làm mát",h:190,draw:(x,W,H,S)=>{const h=sim.hist,t1=Math.max(600,sim.t),P=MP.plot(x,W,H,{x:[t1-600,t1],y:[20,125],xt:[],yt:[20,40,60,80,100,120],yl:"°C",xl:"10 phút gần nhất"});
+   x.fillStyle="#ebfbee";x.fillRect(P.m.l,P.Y(95),W-P.m.l-P.m.r,P.Y(82)-P.Y(95));MP.path(x,P,[[t1-600,110],[t1,110]],"#e03131",1.2,[5,4]);
+   if(h.length)MP.path(x,P,h.concat([[sim.t,sim.T]]),"#0a4596",2.4)}},
+  {title:"Độ mở van hằng nhiệt",h:150,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[60,110],y:[0,1],xt:[60,70,80,90,100,110],xf:v=>v+"°C",yt:[0,0.5,1],yf:v=>MP.fmt(v*100)+"%"});
+   MP.path(x,P,MP.fn(T=>xOpen(T,S.fault),60,110),"#0a4596",2.2);MP.dot(x,P,Math.max(60,Math.min(110,sim.T)),xOpen(sim.T,S.fault))}}],
+ compute:S=>{if(S.cold){sim.T=25;sim.fan=false;sim.hist=[];delete S.cold}if(S.setT!=null){sim.T=S.setT;delete S.setT}
+  const c=calc(S),hot=sim.T>110;
+  return{c,kpis:[["Nhiệt độ nước",MP.fmt(sim.T)+" °C",hot||sim.T<70],["Van hằng nhiệt",MP.fmt(c.x*100)+" % mở"],["Quạt",sim.fan?"Đang chạy":S.fault==="quat"?"Hỏng":"Tắt",S.fault==="quat"],["Nhiệt vào nước",MP.fmt(c.Qin,1)+" kW"],["Nhiệt tỏa ở két",MP.fmt(c.Qr,1)+" kW"],["Trạng thái",hot?"Quá nhiệt – dừng xe":sim.T<70?"Chưa đạt nhiệt độ làm việc":sim.T<=98?"Bình thường":"Nóng, quạt làm việc",hot]],
+   readout:`Nước <b>${MP.fmt(sim.T)} °C</b> · van ${MP.fmt(c.x*100)} %<br>${sim.fan?"Quạt chạy":"Quạt tắt"}${hot?" · QUÁ NHIỆT":""}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;
+  const blk=box(1.5,1.1,1.0,mat(0xadb5bd,{transparent:true,opacity:0.2}));blk.position.set(-1.2,0,0);scene.add(blk);
+  const jM=new THREE.MeshStandardMaterial({color:0x339af0,transparent:true,opacity:0.55});jM.userData.keep=true;
+  for(const x of[-1.65,-1.35,-1.05,-0.75]){const j=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.8,24,1,true),jM);j.position.set(x,0,0);scene.add(reg("jacket",j));const c=cyl(0.11,0.11,0.82,mat(0x868e96));c.position.set(x,0,0);scene.add(c)}
+  const pump=new THREE.Group();pump.position.set(-1.95,-0.35,0.35);scene.add(pump);const pb=cyl(0.22,0.22,0.16,mat(0x868e96,{metalness:0.5}));pb.rotation.z=Math.PI/2;pump.add(reg("pump",pb));
+  const imp=new THREE.Group();pump.add(imp);for(let i=0;i<6;i++){const b=box(0.04,0.18,0.04,mat(0x1c7ed6));b.position.y=0.09;const g=new THREE.Group();g.rotation.x=i/6*MP.TAU;g.add(b);imp.add(reg("pump",g))}
+  const pul=cyl(0.2,0.2,0.05,mat(0x343a40));pul.rotation.z=Math.PI/2;pul.position.x=-0.12;pump.add(reg("pump",pul));
+  const th=new THREE.Group();th.position.set(-0.35,0.62,0);scene.add(th);th.add(reg("thermo",cyl(0.14,0.14,0.22,mat(0x868e96,{metalness:0.5,transparent:true,opacity:0.6}))));
+  const valve=cyl(0.1,0.1,0.03,mat(0xf59f00,{metalness:0.6}));th.add(reg("thermo",valve));
+  const rad=new THREE.Group();rad.position.set(1.6,0,0);scene.add(rad);rad.add(reg("rad",box(0.14,1.3,1.5,mat(0x868e96,{metalness:0.5,transparent:true,opacity:0.55}))));
+  for(let i=0;i<12;i++){const f=box(0.16,0.015,1.5,mat(0x495057));f.position.y=-0.6+i*0.11;rad.add(reg("rad",f))}
+  const rM=new THREE.MeshStandardMaterial({color:0x339af0,transparent:true,opacity:0.6});rM.userData.keep=true;const rt=box(0.18,0.14,1.5,rM);rt.position.y=0.62;rad.add(rt);const rb=box(0.18,0.14,1.5,rM.clone());rb.material.userData.keep=true;rb.position.y=-0.62;rad.add(rb);
+  const fan=new THREE.Group();fan.position.set(1.85,0,0);scene.add(fan);const fh=cyl(0.1,0.1,0.1,mat(0x343a40));fh.rotation.z=Math.PI/2;fan.add(reg("fan",fh));
+  for(let i=0;i<5;i++){const g=new THREE.Group();g.rotation.x=i/5*MP.TAU;const b=box(0.02,0.5,0.16,mat(0x343a40));b.position.y=0.28;b.rotation.y=0.4;g.add(b);fan.add(reg("fan",g))}
+  const shroud=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.03,8,40),mat(0x343a40));shroud.rotation.y=Math.PI/2;fan.add(reg("fan",shroud));
+  const tank=box(0.3,0.3,0.25,mat(0xf8f9fa,{transparent:true,opacity:0.7}));tank.position.set(1.2,1.05,0.55);scene.add(reg("tank",tank));
+  const hM=mat(0x212529,{roughness:0.9});
+  const up=[[-0.35,0.75,0],[0.4,0.95,0],[1.2,0.8,0],[1.55,0.62,0]],lo=[[1.55,-0.62,0],[1.0,-0.95,0.2],[-0.8,-0.9,0.45],[-1.95,-0.5,0.4]],by=[[-0.4,0.5,0.1],[-0.9,0.4,0.6],[-1.7,-0.1,0.6],[-1.95,-0.25,0.4]],eng=[[-1.95,-0.35,0.3],[-1.8,-0.3,0],[-1.2,-0.3,0],[-0.6,0.1,0],[-0.38,0.5,0]];
+  [up,lo,by].forEach(p=>scene.add(reg("hose",MP.tube(api,p,0.06,hM))));scene.add(reg("hose",MP.tube(api,[[1.4,0.75,0.4],[1.25,0.92,0.55]],0.025,hM)));
+  const fU=MP.flow(api,up,8,0xe03131,0.07),fL=MP.flow(api,lo,10,0x339af0,0.07),fB=MP.flow(api,by,8,0xf08c00,0.07),fE=MP.flow(api,eng,8,0xe03131,0.07);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  return{labels:[{k:"jacket",t:"Áo nước",p:()=>V3(-1.2,0.75,0.3)},{k:"pump",t:"Bơm nước",p:()=>V3(-2.2,-0.75,0.4)},{k:"thermo",t:"Van hằng nhiệt",p:()=>V3(-0.35,1.0,0)},{k:"rad",t:"Két nước",p:()=>V3(1.6,0.95,-0.4)},{k:"fan",t:"Quạt",p:()=>V3(2.0,-0.75,0)},{k:"hose",t:"Đường bypass",p:()=>V3(-1.0,0.55,0.75)},{k:"tank",t:"Bình nước phụ",p:()=>V3(1.2,1.35,0.55)}],
+   tick:(dt,S,R)=>{let left=dt*SPD;while(left>0){const h=Math.min(0.5,left);step(h,S);left-=h}api._acc=(api._acc||0)+dt;if(api._acc>0.2){api._acc=0;api.refresh()}
+    const c=calc(S),hot=tcol(sim.T,THREE),cool=tcol(Math.max(S.ta,sim.T-8*c.x),THREE);jM.color.copy(hot);rt.material.color.copy(hot);rb.material.color.copy(cool);
+    fE.mat.color.copy(hot);fU.mat.color.copy(hot);fB.mat.color.copy(hot);fL.mat.color.copy(cool);
+    valve.position.y=0.03+0.07*c.x;imp.rotation.x+=dt*12;fan.rotation.x+=dt*(sim.fan?25:S.v*0.08);
+    fE.step(dt,1);fU.step(dt,1.2*c.x,c.x>0.02);fL.step(dt,1.2*c.x,c.x>0.02);fB.step(dt,1.2*(1-c.x),c.x<0.98)}};
+ }});
+
+}
+</script>
+</body>
+</html>
