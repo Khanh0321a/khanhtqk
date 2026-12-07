@@ -55,7 +55,12 @@ const lesson=D=>{
   cyl:(r1,r2,h,m,seg=32)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m),
   gear:(r,n,w,m,h=0.06,r2)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry((r2??r)-h,r-h,w,Math.max(24,n*2)),m);g.add(b);const tw=Math.PI*2*r/n*0.5;for(let i=0;i<n;i++){const a=i/n*TAU;const t=new THREE.Mesh(new THREE.BoxGeometry(h,w,tw),m);const rr=((r2??r)+r)/2-h/2;t.position.set(Math.cos(a)*rr,0,Math.sin(a)*rr);t.rotation.y=-a;g.add(t)}return g},
   S:Object.assign({},D.state),R:{}};
+ const HQ=D.hq;if(HQ){renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture}
+  scene.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=0.3});dl.intensity=1.5;dl.position.set(3,9,5);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const sc=dl.shadow.camera;sc.left=sc.bottom=-4;sc.right=sc.top=4;sc.near=1;sc.far=25;dl.shadow.bias=-0.0003;dl.shadow.normalBias=0.02;
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.16}));gnd.rotation.x=-Math.PI/2;gnd.position.y=(D.floor??-2)+0.002;gnd.receiveShadow=true;scene.add(gnd);api.renderer=renderer}
  const model=D.build(api);
+ if(HQ)scene.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent&&!o.material.isShadowMaterial&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true}});
  const labs=(model.labels||D.labels||[]).map(l=>{const el=document.createElement("div");el.className="lbl";el.textContent=l.t;$("#labels").appendChild(el);return Object.assign({el},l)});
  let showLb=true;
  const setHi=k=>{for(const[key,arr]of Object.entries(groups))for(const m of arr)m.traverse(o=>{const mt=o.material;if(!mt||mt.userData.keep)return;if(mt.userData.op===undefined){mt.userData.op=mt.opacity;mt.userData.tr=mt.transparent}
