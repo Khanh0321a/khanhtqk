@@ -28,7 +28,7 @@ const lesson=D=>{
  const prev=ch.ls[pos.i-1],next=ch.ls[pos.i+1];
  document.title=D.title;
  document.body.innerHTML=header(D.title,`Bài học tương tác · ${ch.t} · ThS. Trương Quốc Khánh, LHU`)+
- `<div class="app"><div class="stage" id="stage"><div class="legend">${(D.legend||[]).map(l=>`<span><i style="background:${l[0]}"></i>${esc(l[1])}</span>`).join("")}</div><div class="readout" id="ro"></div><div id="labels"></div><div class="hint">${esc(D.hint||"Kéo để xoay · Cuộn để phóng to")}</div><div class="tools"><button type="button" id="zin" aria-label="Phóng to">+</button><button type="button" id="zout" aria-label="Thu nhỏ">−</button><button type="button" id="lb" aria-label="Bật tắt nhãn">Aa</button><button type="button" id="home" aria-label="Góc nhìn ban đầu">⌂</button></div></div>
+ `<div class="app"><div class="stage" id="stage"><div class="legend">${(D.legend||[]).map(l=>`<span><i style="background:${l[0]}"></i>${esc(l[1])}</span>`).join("")}</div><div class="readout" id="ro"></div><div id="labels"></div><div class="hint">${esc(D.hint||"Kéo để xoay · Cuộn để phóng to")}</div><div class="tools"><button type="button" id="zin" aria-label="Phóng to">+</button><button type="button" id="zout" aria-label="Thu nhỏ">−</button><button type="button" id="lb" aria-label="Bật tắt tên chi tiết" title="Bật/tắt tên chi tiết">Ẩn tên</button><button type="button" id="home" aria-label="Góc nhìn ban đầu">⌂</button></div></div>
  <div class="panel"><div class="tabs" role="tablist"><button role="tab" data-t="ov" aria-selected="true">Tổng quan</button><button role="tab" data-t="pa" aria-selected="false">Chi tiết chính</button><button role="tab" data-t="st" aria-selected="false">Các bước</button><button role="tab" data-t="ct" aria-selected="false">Điều khiển</button></div>
  <div class="body" id="body"><section data-p="ov">${D.overview}</section>
  <section data-p="pa" hidden><h2>Chi tiết chính</h2><p class="note">Bấm vào một chi tiết để làm nổi bật trên mô hình.</p><ul class="parts" id="parts"></ul></section>
@@ -55,8 +55,8 @@ const lesson=D=>{
   cyl:(r1,r2,h,m,seg=32)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m),
   gear:(r,n,w,m,h=0.06,r2)=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry((r2??r)-h,r-h,w,Math.max(24,n*2)),m);g.add(b);const tw=Math.PI*2*r/n*0.5;for(let i=0;i<n;i++){const a=i/n*TAU;const t=new THREE.Mesh(new THREE.BoxGeometry(h,w,tw),m);const rr=((r2??r)+r)/2-h/2;t.position.set(Math.cos(a)*rr,0,Math.sin(a)*rr);t.rotation.y=-a;g.add(t)}return g},
   S:Object.assign({},D.state),R:{}};
- const HQ=D.hq===true?{}:D.hq;if(HQ){renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=HQ.exp||0.85;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture}
+ const HQ=D.hq===false?null:Object.assign({bg:0xf3ecdf,grid:0xe0d3bd,exp:1.0,env:0.5,sun:2.4},D.hq&&D.hq!==true?D.hq:{});if(HQ){renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=HQ.exp||0.85;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  {const pm=new THREE.PMREMGenerator(renderer);let room=THREE.RoomEnvironment?new THREE.RoomEnvironment():null;if(!room){room=new THREE.Scene();const bm=(c,k)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.BackSide});room.add(new THREE.Mesh(new THREE.BoxGeometry(12,8,12),bm(0x9a9590,1)));for(const[x,y,z,sx,sy,sz,k]of[[0,3.9,0,5,0.1,5,7],[-5.9,1,0,0.1,3,4,3],[5.9,1.5,-1,0.1,3,3,4],[0,1,5.9,4,2.5,0.1,2.5]]){const p=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshBasicMaterial({color:new THREE.Color(1,1,1).multiplyScalar(k)}));p.position.set(x,y,z);room.add(p)}}scene.environment=pm.fromScene(room,0.04).texture}
   scene.children.forEach(o=>{if(o.isHemisphereLight)o.intensity=0.12});dl.intensity=HQ.sun||2.4;dl.position.set(3,9,5);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);const sc=dl.shadow.camera;sc.left=sc.bottom=-4;sc.right=sc.top=4;sc.near=1;sc.far=25;dl.shadow.bias=-0.0003;dl.shadow.normalBias=0.02;
   const gnd=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.16}));gnd.rotation.x=-Math.PI/2;gnd.position.y=(D.floor??-2)+0.002;gnd.receiveShadow=true;scene.add(gnd);if(HQ.bg!=null){scene.background=new THREE.Color(HQ.bg);stage.style.background='#'+new THREE.Color(HQ.bg).getHexString()}if(HQ.grid!=null){grid.material.vertexColors=false;grid.material.color.setHex(HQ.grid);grid.material.needsUpdate=true}api.renderer=renderer}
  const model=D.build(api);
@@ -101,7 +101,7 @@ const lesson=D=>{
  $("#zin").onclick=()=>cam.position.lerp(ctl.target,0.2);
  $("#zout").onclick=()=>cam.position.sub(ctl.target).multiplyScalar(1.25).add(ctl.target);
  $("#home").onclick=()=>{cam.position.copy(HOME);ctl.target.copy(TGT)};
- $("#lb").onclick=()=>{showLb=!showLb};
+ $("#lb").onclick=()=>{showLb=!showLb;$("#lb").textContent=showLb?"Ẩn tên":"Hiện tên"};
  // ---- Vòng lặp
  const tmp=new THREE.Vector3();let last=performance.now();
  const loop=now=>{const dt=Math.min(0.05,(now-last)/1000);last=now;
