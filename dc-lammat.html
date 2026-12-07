@@ -11,8 +11,9 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="mp/core.js"></script>
-<script src="mp/kit.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="mp/core.js?v=7"></script>
+<script src="mp/kit.js?v=3"></script>
 <script>
 {
 // Mô hình nhiệt đơn giản, số liệu giả định cỡ xe du lịch 1,5 L
@@ -60,23 +61,23 @@ MP.lesson({
   const c=calc(S),hot=sim.T>110;
   return{c,kpis:[["Nhiệt độ nước",MP.fmt(sim.T)+" °C",hot||sim.T<70],["Van hằng nhiệt",MP.fmt(c.x*100)+" % mở"],["Quạt",sim.fan?"Đang chạy":S.fault==="quat"?"Hỏng":"Tắt",S.fault==="quat"],["Nhiệt vào nước",MP.fmt(c.Qin,1)+" kW"],["Nhiệt tỏa ở két",MP.fmt(c.Qr,1)+" kW"],["Trạng thái",hot?"Quá nhiệt – dừng xe":sim.T<70?"Chưa đạt nhiệt độ làm việc":sim.T<=98?"Bình thường":"Nóng, quạt làm việc",hot]],
    readout:`Nước <b>${MP.fmt(sim.T)} °C</b> · van ${MP.fmt(c.x*100)} %<br>${sim.fan?"Quạt chạy":"Quạt tắt"}${hot?" · QUÁ NHIỆT":""}`}},
- build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;
-  const blk=box(1.5,1.1,1.0,mat(0xadb5bd,{transparent:true,opacity:0.2}));blk.position.set(-1.2,0,0);scene.add(blk);
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;if(api.renderer)api.renderer.localClippingEnabled=true;const CPl=[new THREE.Plane(new THREE.Vector3(0,0,-1),0)];
+  const blk=box(1.5,1.1,1.0,mat(0x3d4248,{clippingPlanes:CPl,side:THREE.DoubleSide,roughness:0.75}));blk.position.set(-1.2,0,0);scene.add(blk);
   const jM=new THREE.MeshStandardMaterial({color:0x339af0,transparent:true,opacity:0.55});jM.userData.keep=true;
-  for(const x of[-1.65,-1.35,-1.05,-0.75]){const j=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.8,24,1,true),jM);j.position.set(x,0,0);scene.add(reg("jacket",j));const c=cyl(0.11,0.11,0.82,mat(0x868e96));c.position.set(x,0,0);scene.add(c)}
+  for(const x of[-1.65,-1.35,-1.05,-0.75]){const j=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.8,24,1,true),jM);j.position.set(x,0,0);scene.add(reg("jacket",j));const c=cyl(0.11,0.11,0.82,mat(0xd3d6d9,{metalness:0.35,roughness:0.45}));c.position.set(x,0,0);scene.add(c)}
   const pump=new THREE.Group();pump.position.set(-1.95,-0.35,0.35);scene.add(pump);const pb=cyl(0.22,0.22,0.16,mat(0x868e96,{metalness:0.5}));pb.rotation.z=Math.PI/2;pump.add(reg("pump",pb));
   const imp=new THREE.Group();pump.add(imp);for(let i=0;i<6;i++){const b=box(0.04,0.18,0.04,mat(0x1c7ed6));b.position.y=0.09;const g=new THREE.Group();g.rotation.x=i/6*MP.TAU;g.add(b);imp.add(reg("pump",g))}
   const pul=cyl(0.2,0.2,0.05,mat(0x343a40));pul.rotation.z=Math.PI/2;pul.position.x=-0.12;pump.add(reg("pump",pul));
   const th=new THREE.Group();th.position.set(-0.35,0.62,0);scene.add(th);th.add(reg("thermo",cyl(0.14,0.14,0.22,mat(0x868e96,{metalness:0.5,transparent:true,opacity:0.6}))));
   const valve=cyl(0.1,0.1,0.03,mat(0xf59f00,{metalness:0.6}));th.add(reg("thermo",valve));
-  const rad=new THREE.Group();rad.position.set(1.6,0,0);scene.add(rad);rad.add(reg("rad",box(0.14,1.3,1.5,mat(0x868e96,{metalness:0.5,transparent:true,opacity:0.55}))));
+  const rad=new THREE.Group();rad.position.set(1.6,0,0);scene.add(rad);rad.add(reg("rad",box(0.14,1.3,1.5,mat(0x9aa3ab,{metalness:0.5,roughness:0.4}))));
   for(let i=0;i<12;i++){const f=box(0.16,0.015,1.5,mat(0x495057));f.position.y=-0.6+i*0.11;rad.add(reg("rad",f))}
   const rM=new THREE.MeshStandardMaterial({color:0x339af0,transparent:true,opacity:0.6});rM.userData.keep=true;const rt=box(0.18,0.14,1.5,rM);rt.position.y=0.62;rad.add(rt);const rb=box(0.18,0.14,1.5,rM.clone());rb.material.userData.keep=true;rb.position.y=-0.62;rad.add(rb);
   const fan=new THREE.Group();fan.position.set(1.85,0,0);scene.add(fan);const fh=cyl(0.1,0.1,0.1,mat(0x343a40));fh.rotation.z=Math.PI/2;fan.add(reg("fan",fh));
   for(let i=0;i<5;i++){const g=new THREE.Group();g.rotation.x=i/5*MP.TAU;const b=box(0.02,0.5,0.16,mat(0x343a40));b.position.y=0.28;b.rotation.y=0.4;g.add(b);fan.add(reg("fan",g))}
   const shroud=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.03,8,40),mat(0x343a40));shroud.rotation.y=Math.PI/2;fan.add(reg("fan",shroud));
   const tank=box(0.3,0.3,0.25,mat(0xf8f9fa,{transparent:true,opacity:0.7}));tank.position.set(1.2,1.05,0.55);scene.add(reg("tank",tank));
-  const hM=mat(0x212529,{roughness:0.9});
+  const hM=mat(0x2a2e33,{roughness:0.8});
   const up=[[-0.35,0.75,0],[0.4,0.95,0],[1.2,0.8,0],[1.55,0.62,0]],lo=[[1.55,-0.62,0],[1.0,-0.95,0.2],[-0.8,-0.9,0.45],[-1.95,-0.5,0.4]],by=[[-0.4,0.5,0.1],[-0.9,0.4,0.6],[-1.7,-0.1,0.6],[-1.95,-0.25,0.4]],eng=[[-1.95,-0.35,0.3],[-1.8,-0.3,0],[-1.2,-0.3,0],[-0.6,0.1,0],[-0.38,0.5,0]];
   [up,lo,by].forEach(p=>scene.add(reg("hose",MP.tube(api,p,0.06,hM))));scene.add(reg("hose",MP.tube(api,[[1.4,0.75,0.4],[1.25,0.92,0.55]],0.025,hM)));
   const fU=MP.flow(api,up,8,0xe03131,0.07),fL=MP.flow(api,lo,10,0x339af0,0.07),fB=MP.flow(api,by,8,0xf08c00,0.07),fE=MP.flow(api,eng,8,0xe03131,0.07);
