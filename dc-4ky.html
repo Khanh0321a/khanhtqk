@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chu trình 4 kỳ</title>
+<meta name="description" content="Mô phỏng 3D tương tác chu trình làm việc động cơ xăng 4 kỳ – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script>
+{
+// ---------- Thông số (tham khảo 1NZ-FE; thanh truyền và pha phối khí giả định) ----------
+const E={B:75,Sk:84.7,CR:10.5,Lr:140,cyl:4};
+const r=E.Sk/2,A=Math.PI*E.B*E.B/4/100;               // r mm, A cm²
+const Vs=A*E.Sk/10,Vc=Vs/(E.CR-1);                     // cm³
+const IVO=-10,IVC=230,EVO=490,EVC=730,LIFT=8.5;        // ° trục khuỷu, mm
+const rad=d=>d*Math.PI/180;
+const xp=a=>{const t=rad(a);return r*Math.cos(t)+Math.sqrt(E.Lr*E.Lr-(r*Math.sin(t))**2)}; // vị trí chốt piston từ tâm trục khuỷu, mm
+const drop=a=>r+E.Lr-xp(a);                             // khoảng cách từ ĐCT, mm
+const vol=a=>Vc+A*drop(a)/10;
+const lift=(a,o,c)=>{let x=((a-o)%720+720)%720,d=c-o;return x<d?LIFT*Math.sin(Math.PI*x/d)**2:0};
+const liftI=a=>lift(a,IVO,IVC),liftE=a=>lift(a,EVO,EVC);
+const stroke=a=>{a=(a%720+720)%720;return a<180?["Nạp","in"]:a<360?["Nén","nen"]:a<540?["Cháy – giãn nở","no"]:["Thải","thai"]};
+const P0=0.9,PEX=1.1,n=1.3;
+const cache={};
+const cycle=ign=>{if(cache[ign])return cache[ign];
+ const eff=Math.max(0.3,1-((ign-18)/28)**2),K=1+3.6*eff,th0=360-ign,D=50;
+ const xb=a=>a<=th0?0:1-Math.exp(-5*((a-th0)/D)**3);
+ const Vb=vol(180);
+ const p=a=>{a=(a%720+720)%720;
+  if(a<180)return P0;
+  const pm=P0*(Vb/vol(a))**n;
+  if(a<EVO)return pm*(1+(K-1)*xb(a));
+  if(a<540){const pe=P0*(Vb/vol(EVO))**n*K,f=(a-EVO)/(540-EVO);return pe+(PEX-pe)*f}
+  return PEX};
+ const pts=[];let W=0,pmax=0,amax=0;
+ for(let a=0;a<720;a+=1){const v1=vol(a),v2=vol(a+1),p1=p(a),p2=p(a+1);W+=(p1+p2)/2*(v2-v1);pts.push([v1,p1]);if(p1>pmax){pmax=p1;amax=a}}
+ return cache[ign]={p,pts,W:W*0.1,pmax,amax,knock:ign>32};};          // bar·cm³ → 0,1 J
+
+MP.lesson({
+ slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
+ home:[3.4,2.9,5.6],target:[0,1.35,0],floor:-1.05,
+ hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
+ legend:[["#4dabf7","Hỗn hợp nạp"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí cháy"],["#12b886","Nước làm mát"],["#f59f00","Dầu bôi trơn"]],
+ state:{ang:60,play:0.25,rpm:3000,ign:18},
+ overview:`<h2>Bốn hành trình, hai vòng quay, một lần sinh công</h2>
+<p>Động cơ xăng 4 kỳ đốt một lượng nhỏ hỗn hợp xăng – không khí trong xi-lanh kín và biến áp suất khí cháy thành chuyển động quay. Cơ cấu trục khuỷu – thanh truyền đổi chuyển động tịnh tiến của piston thành chuyển động quay. Mỗi lần piston đi từ điểm chết trên (ĐCT) xuống điểm chết dưới (ĐCD), hoặc ngược lại, là một hành trình, ứng với 180° quay của trục khuỷu.</p>
+<p>Một chu trình gồm bốn hành trình: <b>nạp</b>, <b>nén</b>, <b>cháy – giãn nở</b> (sinh công) và <b>thải</b>, kéo dài 720°, tức hai vòng trục khuỷu. Chỉ hành trình thứ ba sinh công; ba hành trình còn lại nhờ quán tính bánh đà và các xi-lanh khác kéo đi.</p>
+<h3>Đồ thị pha phối khí</h3>
+<div class="fig"><svg viewBox="0 0 520 300" role="img" aria-label="Đồ thị pha phối khí tròn">
+<g font-family="Be Vietnam Pro,sans-serif" font-size="12" text-anchor="middle">
+<circle cx="260" cy="150" r="108" fill="none" stroke="#d5e1f1" stroke-width="2"/>
+<path d="M260 30V270" stroke="#adb5bd" stroke-dasharray="4 4"/>
+<path d="M241.25 43.64 A108 108 0 1 1 177.27 219.42" fill="none" stroke="#1c7ed6" stroke-width="9" stroke-linecap="round" transform="rotate(0 260 150)"/>
+<path d="M342.73 219.42 A96 96 0 0 1 276.67 55.46" fill="none" stroke="#e03131" stroke-width="9" stroke-linecap="round" transform="translate(0,0)"/>
+<circle cx="225.5" cy="49.3" r="7" fill="#f59f00" stroke="#fff" stroke-width="2"/>
+<text x="260" y="22" font-weight="700">ĐCT</text><text x="260" y="292" font-weight="700">ĐCD</text>
+<text x="96" y="88" fill="#1c7ed6" font-weight="700" text-anchor="start">Nạp mở sớm 10°</text>
+<text x="70" y="252" fill="#1c7ed6" font-weight="700" text-anchor="start">Nạp đóng muộn 50°</text>
+<text x="370" y="252" fill="#e03131" font-weight="700" text-anchor="start">Thải mở sớm 50°</text>
+<text x="300" y="64" fill="#e03131" font-weight="700" text-anchor="start">Thải đóng muộn 10°</text>
+<text x="128" y="40" fill="#b86e00" font-weight="700" text-anchor="start">Đánh lửa sớm 18°</text>
+</g></svg><div class="cap">Vòng xanh: xu-páp nạp mở từ 10° trước ĐCT đến 50° sau ĐCD (240°). Vòng đỏ: xu-páp thải mở từ 50° trước ĐCD đến 10° sau ĐCT (240°). Quanh ĐCT cuối kỳ thải, cả hai cùng mở 20°: đó là góc trùng điệp, giúp khí mới đẩy khí cháy ra.</div></div>
+<h3>Vì sao xu-páp mở sớm, đóng muộn</h3>
+<p>Dòng khí có quán tính. Mở xu-páp nạp trước ĐCT và đóng sau ĐCD giúp nạp được nhiều hỗn hợp hơn, nhất là ở tốc độ cao. Mở xu-páp thải trước ĐCD cho khí cháy còn áp suất cao tự thoát ra, piston đỡ tốn công đẩy. Bugi đánh lửa trước ĐCT vì ngọn lửa cần vài phần nghìn giây để lan hết buồng cháy; áp suất đạt đỉnh khoảng 10–15° sau ĐCT là tốt nhất.</p>
+<h3>Thông số dùng trong bài</h3>
+<table><thead><tr><th>Thông số</th><th class="n">Giá trị</th></tr></thead><tbody>
+<tr><td>Đường kính xi-lanh × hành trình piston</td><td class="n">${E.B} × ${E.Sk} mm</td></tr>
+<tr><td>Dung tích một xi-lanh / động cơ 4 xi-lanh</td><td class="n">${MP.fmt(Vs)} / ${MP.fmt(Vs*4)} cm³</td></tr>
+<tr><td>Tỉ số nén</td><td class="n">${MP.fmt(E.CR,1)}</td></tr>
+<tr><td>Chiều dài thanh truyền</td><td class="n">${E.Lr} mm</td></tr>
+<tr><td>Độ nâng xu-páp lớn nhất</td><td class="n">${MP.fmt(LIFT,1)} mm</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Đường kính, hành trình, tỉ số nén theo động cơ Toyota 1NZ-FE dùng ở phòng thực hành. Chiều dài thanh truyền, pha phối khí và mô hình áp suất là số liệu giả định để học nguyên lý.</p>`,
+ parts:[
+  ["piston","Piston","Hợp kim nhôm, chuyển động tịnh tiến trong xi-lanh. Đỉnh piston cùng nắp máy tạo thành buồng cháy; các xéc-măng (không vẽ) làm kín khí và gạt dầu."],
+  ["rod","Thanh truyền","Nối chốt piston với chốt khuỷu. Đầu nhỏ chuyển động thẳng theo piston, đầu to quay theo trục khuỷu, nên thân thanh truyền vừa tịnh tiến vừa lắc."],
+  ["crank","Trục khuỷu và đối trọng","Đổi lực đẩy của piston thành mô-men quay. Đối trọng ở phía đối diện chốt khuỷu cân bằng khối lượng quay và tích năng lượng qua các hành trình không sinh công."],
+  ["vin","Xu-páp nạp","Đĩa xu-páp lớn hơn xu-páp thải để nạp được nhiều. Được cam đẩy mở và lò xo (không vẽ) đóng lại."],
+  ["vex","Xu-páp thải","Chịu nhiệt cao nhất trong động cơ vì khí cháy nóng đi qua nó. Mở trước ĐCD để xả bớt áp suất."],
+  ["cam","Trục cam","Hai trục cam trên nắp máy (DOHC): một cho xu-páp nạp, một cho xu-páp thải. Mỗi vấu cam mở xu-páp một lần trong mỗi vòng quay của trục cam."],
+  ["belt","Dây đai (xích) cam","Đĩa xích trục cam có số răng gấp đôi đĩa xích trục khuỷu, nên trục cam quay một vòng khi trục khuỷu quay hai vòng: mỗi xu-páp mở đúng một lần trong một chu trình."],
+  ["plug","Bugi","Tạo tia lửa điện cao áp (khoảng 20–35 kV) giữa hai điện cực để châm cháy hỗn hợp nén, ở thời điểm do ECU tính."],
+  ["inj","Kim phun","Phun xăng vào đường nạp, ngay trước xu-páp nạp, trong kỳ nạp (phun đa điểm)."],
+  ["ports","Đường nạp và đường thải","Đường nạp (xanh) dẫn hỗn hợp vào; đường thải (đỏ) dẫn khí cháy ra ống xả."],
+  ["cool","Áo nước làm mát","Nước làm mát chảy quanh xi-lanh, mang nhiệt ra két nước, giữ động cơ khoảng 90 °C."],
+  ["oil","Các-te dầu","Chứa dầu bôi trơn; bơm dầu đưa dầu tới các ổ trục, chốt khuỷu và thành xi-lanh."]],
+ steps:[
+  ["Kỳ nạp","Piston đi xuống từ ĐCT, xu-páp nạp mở. Thể tích tăng, áp suất trong xi-lanh thấp hơn khí trời một chút, hỗn hợp xăng – không khí tràn vào. Kim phun phun xăng vào đường nạp.",{ang:90,play:0},"vin"],
+  ["Kỳ nén","Hai xu-páp đóng, piston đi lên nén hỗn hợp vào buồng cháy, thể tích giảm khoảng 10,5 lần. Áp suất tăng lên gần 20 bar, nhiệt độ hỗn hợp cũng tăng.",{ang:270,play:0},"piston"],
+  ["Đánh lửa","Khoảng 18° trước ĐCT, bugi phóng tia lửa. Ngọn lửa lan dần từ bugi ra khắp buồng cháy trong vài phần nghìn giây.",{ang:343,play:0,ign:18},"plug"],
+  ["Cháy và giãn nở: sinh công","Khí cháy nóng làm áp suất vọt lên khoảng 55 bar, đạt đỉnh khoảng 15° sau ĐCT, đẩy piston xuống mạnh. Thanh truyền đẩy chốt khuỷu, trục khuỷu quay: đây là hành trình duy nhất sinh công.",{ang:390,play:0},"crank"],
+  ["Kỳ thải","Xu-páp thải mở từ trước ĐCD; piston đi lên đẩy khí cháy ra đường thải.",{ang:630,play:0},"vex"],
+  ["Trùng điệp xu-páp","Quanh ĐCT cuối kỳ thải, xu-páp thải chưa kịp đóng thì xu-páp nạp đã mở. Dòng khí thải đang chạy ra kéo theo hỗn hợp mới vào, làm sạch buồng cháy.",{ang:716,play:0},"ports"],
+  ["Trục cam quay chậm một nửa","Cho động cơ chạy chậm và nhìn hai đĩa xích phía trước: đĩa trục khuỷu nhỏ quay hai vòng thì đĩa trục cam lớn mới quay một vòng.",{play:0.25},"belt"],
+  ["Đánh lửa quá sớm","Đánh lửa 38° trước ĐCT: áp suất tăng ngay khi piston còn đang đi lên, cản piston, công giảm và dễ kích nổ. Xem đồ thị p–V ở tab Điều khiển: vòng công nhỏ lại.",{ign:38,ang:350,play:0},"plug"]],
+ controls:[
+  {key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:719,step:1,unit:"°"},
+  {key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[0.12,"Rất chậm"],[0.25,"Chậm"],[0.6,"Nhanh"]]},
+  {key:"rpm",label:"Tốc độ động cơ",type:"range",min:800,max:6000,step:100,unit:"v/ph"},
+  {key:"ign",label:"Đánh lửa sớm",type:"range",min:0,max:40,step:1,unit:"°"}],
+ chartNote:"Đồ thị p–V: vòng kín là chu trình; diện tích bên trong là công chỉ thị của một xi-lanh. Chấm đỏ là trạng thái hiện tại. Đồ thị độ nâng xu-páp: xanh là nạp, đỏ là thải, vạch cam là thời điểm đánh lửa. Mô hình áp suất đơn giản hóa, chỉ để thấy xu hướng.",
+ charts:[
+  {title:"Đồ thị áp suất – thể tích (p–V)",h:220,draw:(x,W,H,S,R)=>{
+   const c=cycle(S.ign),m={l:40,r:12,t:12,b:26},X=v=>m.l+v/440*(W-m.l-m.r),Y=p=>H-m.b-p/80*(H-m.t-m.b);
+   x.strokeStyle="#e9f1fc";x.fillStyle="#4a5a70";for(const p of[0,20,40,60,80]){x.beginPath();x.moveTo(m.l,Y(p));x.lineTo(W-m.r,Y(p));x.stroke();x.fillText(p,8,Y(p)+4)}
+   for(const v of[0,100,200,300,400]){x.fillText(v,X(v)-8,H-8)}x.fillText("bar",8,10);x.textAlign="right";x.fillText("cm³",W-m.r,H-8);x.textAlign="left";
+   x.fillStyle="#0b56b318";x.strokeStyle="#0a4596";x.lineWidth=2;x.beginPath();c.pts.forEach(([v,p],i)=>i?x.lineTo(X(v),Y(p)):x.moveTo(X(v),Y(p)));x.closePath();x.fill();x.stroke();
+   x.setLineDash([4,4]);x.strokeStyle="#adb5bd";x.lineWidth=1;for(const v of[Vc,Vc+Vs]){x.beginPath();x.moveTo(X(v),m.t);x.lineTo(X(v),H-m.b);x.stroke()}x.setLineDash([]);
+   x.fillStyle="#4a5a70";x.fillText("ĐCT",X(Vc)+4,m.t+12);x.fillText("ĐCD",X(Vc+Vs)-34,m.t+12);
+   x.fillStyle="#e8452c";x.beginPath();x.arc(X(R.V),Y(R.p),6,0,MP.TAU);x.fill()}},
+  {title:"Độ nâng xu-páp theo góc trục khuỷu",h:170,draw:(x,W,H,S,R)=>{
+   const m={l:30,r:10,t:16,b:24},X=a=>m.l+a/720*(W-m.l-m.r),Y=h=>H-m.b-h/10*(H-m.t-m.b);
+   const names=["Nạp","Nén","Cháy – giãn nở","Thải"],cols=["#e7f5ff","#f8f9fa","#fff4e6","#f1f3f5"];
+   names.forEach((s,i)=>{x.fillStyle=cols[i];x.fillRect(X(i*180),m.t,X(180)-X(0),H-m.t-m.b);x.fillStyle="#4a5a70";x.fillText(W<420&&i===2?"Cháy":s,X(i*180)+4,m.t+12)});
+   for(const[f,c]of[[liftI,"#1c7ed6"],[liftE,"#e03131"]]){x.strokeStyle=c;x.lineWidth=2.2;x.beginPath();for(let a=0;a<=720;a+=2){const y=Y(f(a));a?x.lineTo(X(a),y):x.moveTo(X(a),y)}x.stroke()}
+   x.fillStyle="#4a5a70";for(const a of[0,180,360,540,720])x.fillText(a+"°",X(a)-10,H-6);x.fillText("mm",4,m.t+4);
+   const sp=360-S.ign;x.strokeStyle="#f59f00";x.lineWidth=2;x.beginPath();x.moveTo(X(sp),m.t);x.lineTo(X(sp),H-m.b);x.stroke();
+   x.strokeStyle="#0d1b2e";x.lineWidth=1;x.beginPath();x.moveTo(X(S.ang),m.t);x.lineTo(X(S.ang),H-m.b);x.stroke()}}],
+ compute:S=>{
+  const c=cycle(S.ign),a=S.ang,st=stroke(a),V=vol(a),p=c.p(a);
+  const w=S.rpm*Math.PI/30,t=rad(a),vp=r/1000*w*(Math.sin(t)+r*Math.sin(2*t)/(2*Math.sqrt(E.Lr*E.Lr-(r*Math.sin(t))**2)));
+  const Pi=c.W*E.cyl*S.rpm/120/1000,imep=c.W/(Vs*1e-6)/1e5;
+  return{V,p,st,
+   kpis:[["Góc trục khuỷu",MP.fmt(a)+"°"],["Hành trình",st[0]],["Piston cách ĐCT",MP.fmt(drop(a),1)+" mm"],["Vận tốc piston",MP.fmt(Math.abs(vp),1)+" m/s"],["Thể tích xi-lanh",MP.fmt(V)+" cm³"],["Áp suất",MP.fmt(p,1)+" bar"],["Áp suất lớn nhất",MP.fmt(c.pmax)+" bar ở "+MP.fmt(c.amax-360)+"° sau ĐCT",c.knock],["Công chỉ thị / chu trình",MP.fmt(c.W)+" J"],["Áp suất chỉ thị TB",MP.fmt(imep,1)+" bar"],["Công suất chỉ thị (4 xi-lanh)",MP.fmt(Pi,1)+" kW"]].concat(c.knock?[["Cảnh báo","Đánh lửa quá sớm: dễ kích nổ",true]]:[]),
+   readout:`<b>${MP.fmt(a)}°</b> · ${st[0]}<br>p ${MP.fmt(p,1)} bar · V ${MP.fmt(V)} cm³`}},
+ build:api=>{
+  const{THREE,scene,mat,reg,box,cyl,ring}=api;const K=0.01;         // 1 đơn vị = 100 mm
+  const R=r*K,L=E.Lr*K,PH=0.6,head=R+L+0.3+E.Sk/(E.CR-1)*K;
+  // Trục khuỷu
+  const crank=new THREE.Group();scene.add(crank);
+  const steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
+  const main=cyl(0.12,0.12,1.2,steel);main.rotation.x=Math.PI/2;crank.add(reg("crank",main));
+  for(const z of[-0.22,0.22]){const web=box(0.3,R+0.16,0.08,steel);web.position.set(0,R/2,z);crank.add(reg("crank",web));
+   const cw=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.08,32,1,false,-Math.PI/2,Math.PI),steel);cw.rotation.x=Math.PI/2;cw.position.z=z;crank.add(reg("crank",cw))}
+  const pin=cyl(0.1,0.1,0.44,steel);pin.rotation.x=Math.PI/2;pin.position.y=R;crank.add(reg("crank",pin));
+  // Thanh truyền và piston
+  const rod=box(0.11,L,0.1,mat(0x5c6b7d,{metalness:0.5}));scene.add(reg("rod",rod));
+  const piston=new THREE.Group();scene.add(piston);
+  const pm=mat(0xc9ced6,{metalness:0.5,roughness:0.4});
+  piston.add(reg("piston",cyl(0.37,0.37,PH,pm,48)));
+  for(const y of[0.2,0.13,0.06]){const g=ring(0.374,0.36,0.025,mat(0x495057));g.rotation.x=Math.PI/2;g.position.y=y;piston.add(reg("piston",g))}
+  const pp=cyl(0.06,0.06,0.5,mat(0x343a40));pp.rotation.x=Math.PI/2;piston.add(reg("piston",pp));
+  // Khí trong xi-lanh
+  const gg=new THREE.CylinderGeometry(0.368,0.368,1,48);gg.translate(0,0.5,0);
+  const gasM=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.55,emissive:0x000000});gasM.userData.keep=true;
+  const gas=new THREE.Mesh(gg,gasM);scene.add(gas);
+  // Xi-lanh (cắt 1/4) và áo nước
+  const liner=new THREE.Mesh(new THREE.CylinderGeometry(0.385,0.385,head-0.55,48,1,true,Math.PI/2,Math.PI*1.5),mat(0xadb5bd,{side:THREE.DoubleSide,transparent:true,opacity:0.35}));liner.position.y=(head+0.55)/2;scene.add(reg("piston",liner));
+  const jacket=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.75,48,1,true,Math.PI/2,Math.PI*1.5),mat(0x12b886,{side:THREE.DoubleSide,transparent:true,opacity:0.45}));jacket.position.y=head-0.45;scene.add(reg("cool",jacket));
+  // Nắp máy
+  const hd=box(1.5,0.9,1.0,mat(0xc3ccd8,{transparent:true,opacity:0.14}));hd.position.y=head+0.45;scene.add(hd);
+  // Xu-páp: đặt nghiêng, đi theo trục của chúng
+  const mkValve=(x,ang,col,key)=>{const g=new THREE.Group();g.position.set(x,head+0.01,0);g.rotation.z=ang;const inner=new THREE.Group();g.add(inner);
+   const vm=mat(col,{metalness:0.6,roughness:0.3});const d=cyl(0.13,0.1,0.035,vm);d.position.y=0.02;inner.add(reg(key,d));const st=cyl(0.025,0.025,0.72,vm,12);st.position.y=0.38;inner.add(reg(key,st));
+   scene.add(g);return inner};
+  const VA=Math.atan2(0.21,0.72);
+  const vIn=mkValve(-0.17,VA,0x1c7ed6,"vin"),vEx=mkValve(0.17,-VA,0xe03131,"vex");
+  // Trục cam, vấu cam
+  const lobeShape=new THREE.Shape();for(let i=0;i<=72;i++){const a=i/72*MP.TAU,rr=0.12+0.075*Math.max(0,Math.cos(a))**3;i?lobeShape.lineTo(rr*Math.cos(a),rr*Math.sin(a)):lobeShape.moveTo(rr*Math.cos(a),rr*Math.sin(a))}
+  const lobeG=new THREE.ExtrudeGeometry(lobeShape,{depth:0.14,bevelEnabled:false});lobeG.translate(0,0,-0.07);
+  const cams=[];
+  for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*0.38,head+0.74,0);scene.add(g);
+   const sh=cyl(0.06,0.06,1.6,steel);sh.rotation.x=Math.PI/2;sh.position.z=0.1;g.add(reg("cam",sh));
+   const lobe=new THREE.Mesh(lobeG,mat(s<0?0x1c7ed6:0xe03131,{metalness:0.5}));g.add(reg("cam",lobe));
+   const spr=ring(0.34,0.06,0.05,mat(0x495057,{metalness:0.6}));spr.position.z=0.85;g.add(reg("belt",spr));
+   for(let i=0;i<24;i++){const t=box(0.05,0.04,0.05,mat(0x343a40));const a=i/24*MP.TAU;t.position.set(0.355*Math.cos(a),0.355*Math.sin(a),0.85);t.rotation.z=a;g.add(reg("belt",t))}
+   cams.push({g,lobe,max:s<0?(IVO+IVC)/2:(EVO+EVC)/2})}
+  const cspr=ring(0.17,0.05,0.05,mat(0x495057,{metalness:0.6}));cspr.position.z=0.85;crank.add(reg("belt",cspr));
+  for(let i=0;i<12;i++){const t=box(0.04,0.035,0.05,mat(0x343a40));const a=i/12*MP.TAU;t.position.set(0.18*Math.cos(a),0.18*Math.sin(a),0.85);t.rotation.z=a;crank.add(reg("belt",t))}
+  const hy=head+0.74,bp=[[0.18,0],[0.13,-0.13],[0,-0.19],[-0.13,-0.13],[-0.18,0],[-0.73,hy],[-0.62,hy+0.25],[-0.38,hy+0.36],[-0.15,hy+0.26],[0,hy+0.1],[0.15,hy+0.26],[0.38,hy+0.36],[0.62,hy+0.25],[0.73,hy]].map(p=>new THREE.Vector3(p[0],p[1],0.85));
+  const belt=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp,true),160,0.018,6,true),mat(0x212529,{roughness:0.9}));scene.add(reg("belt",belt));
+  // Bugi, tia lửa
+  const plug=new THREE.Group();plug.position.set(0,head,0);scene.add(plug);
+  const ce=cyl(0.05,0.05,0.4,mat(0xf1f3f5));ce.position.y=0.35;plug.add(reg("plug",ce));
+  const hx=cyl(0.07,0.07,0.12,mat(0x868e96,{metalness:0.7}),6);hx.position.y=0.12;plug.add(reg("plug",hx));
+  const el=cyl(0.012,0.012,0.08,mat(0x495057));el.position.y=-0.02;plug.add(reg("plug",el));
+  const sparkM=new THREE.MeshBasicMaterial({color:0xfff3bf});sparkM.userData.keep=true;
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.06,16,12),sparkM);spark.position.set(0,head-0.05,0);scene.add(spark);
+  const light=new THREE.PointLight(0xffa94d,0,2.5);light.position.copy(spark.position);scene.add(light);
+  // Đường nạp, đường thải, kim phun
+  const tube=(pts,col)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),40,0.11,16,false),mat(col,{transparent:true,opacity:0.45,side:THREE.DoubleSide}));
+  const pin_=tube([[-0.2,head+0.12,0],[-0.45,head+0.3,0],[-0.95,head+0.42,0],[-1.6,head+0.45,0]],0x4dabf7);scene.add(reg("ports",pin_));
+  const pex=tube([[0.2,head+0.12,0],[0.45,head+0.3,0],[0.95,head+0.42,0],[1.6,head+0.45,0]],0xff6b6b);scene.add(reg("ports",pex));
+  const inj=new THREE.Group();inj.position.set(-0.95,head+0.62,0);inj.rotation.z=-0.9;scene.add(inj);
+  inj.add(reg("inj",cyl(0.05,0.05,0.32,mat(0x343a40))));const tip=cyl(0.02,0.035,0.08,mat(0xadb5bd,{metalness:0.8}));tip.position.y=-0.2;inj.add(reg("inj",tip));
+  const sprayM=new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true,opacity:0.6});sprayM.userData.keep=true;
+  const spray=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.3,16,1,true),sprayM);spray.position.set(0,-0.38,0);inj.add(spray);
+  // Các-te dầu
+  const pan=box(1.4,0.36,1.0,mat(0xf59f00,{transparent:true,opacity:0.45}));pan.position.y=-0.78;scene.add(reg("oil",pan));
+  // Nhãn
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  const W=o=>o.getWorldPosition(new THREE.Vector3());
+  return{
+   labels:[
+    {k:"piston",t:"Piston",p:()=>V3(0.5,piston.position.y+0.25,0.25)},
+    {k:"rod",t:"Thanh truyền",p:()=>V3(rod.position.x+0.12,rod.position.y,0.1)},
+    {k:"crank",t:"Trục khuỷu",p:()=>V3(0.55,-0.35,0.35)},
+    {k:"vin",t:"Xu-páp nạp",p:()=>vIn.localToWorld(V3(0,0.55,0))},
+    {k:"vex",t:"Xu-páp thải",p:()=>vEx.localToWorld(V3(0,0.55,0))},
+    {k:"cam",t:"Trục cam",p:()=>V3(-0.38,hy+0.3,-0.4)},
+    {k:"belt",t:"Xích cam",p:()=>V3(0.72,1.6,0.85)},
+    {k:"plug",t:"Bugi",p:()=>V3(0,head+0.62,0)},
+    {k:"inj",t:"Kim phun",p:()=>W(inj).add(V3(0,0.25,0))},
+    {k:"ports",t:"Đường nạp",p:()=>V3(-1.45,head+0.62,0)},
+    {k:"ports",t:"Đường thải",p:()=>V3(1.45,head+0.62,0)},
+    {k:"cool",t:"Áo nước",p:()=>V3(0.4,head-0.3,0.45)},
+    {k:"oil",t:"Các-te dầu",p:()=>V3(0.62,-0.62,0.5)}],
+   update:()=>{},
+   tick:(dt,S)=>{
+    if(S.play>0){S.ang=(S.ang+S.play*360*dt)%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    const a=S.ang,t=rad(a);
+    crank.rotation.z=-t;
+    const yp=xp(a)*K;piston.position.y=yp;
+    const px=R*Math.sin(t),py=R*Math.cos(t),dx=-px,dy=yp-py;rod.position.set(px+dx/2,py+dy/2,0);rod.rotation.z=Math.atan2(-dx,dy);
+    const top=yp+PH/2;gas.position.y=top;gas.scale.y=Math.max(0.01,head-top);
+    const ph=stroke(a)[1],c=cycle(S.ign),sp=360-S.ign,am=((a%720)+720)%720;
+    let col=0x4dabf7,em=0;
+    if(ph==="nen")col=new THREE.Color(0x4dabf7).lerp(new THREE.Color(0x3b5bdb),(am-180)/180).getHex();
+    if(am>=sp&&am<EVO){const f=Math.min(1,(am-sp)/60);col=new THREE.Color(0xff7a1a).lerp(new THREE.Color(0x9c8f80),Math.max(0,(am-sp-40)/120)).getHex();em=(1-f)*0.6}
+    if(am>=EVO)col=0x9c8f80;
+    if(ph==="thai")col=0x9c8f80;
+    gasM.color.setHex(col);gasM.emissive.setHex(em>0?0xff5a00:0);gasM.emissiveIntensity=em;
+    vIn.position.y=-liftI(a)*K*1.6;vEx.position.y=-liftE(a)*K*1.6;
+    for(const cm of cams){cm.g.rotation.z=-rad(a)/2;cm.lobe.rotation.z=-Math.PI/2+rad(cm.max)/2}
+    const sOn=am>=sp&&am<sp+12;spark.visible=sOn;light.intensity=sOn?3:0;
+    spray.visible=am>20&&am<150;
+   }};
+ },
+});
+}
+</script>
+</body>
+</html>
