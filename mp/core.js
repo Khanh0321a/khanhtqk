@@ -3,7 +3,7 @@ window.MP=(()=>{
 const TAU=Math.PI*2;
 // Danh mục: [slug, tên bài, sẵn sàng]
 const CAT=[
- {id:"dong-co",t:"Động cơ đốt trong",ls:[["dc-4ky","Chu trình 4 kỳ",1],["dc-2ky","Động cơ 2 kỳ"],["dc-4xl","Động cơ 4 xi-lanh và thứ tự nổ",1],["dc-vvt","Phối khí thay đổi (VVT)"],["dc-diesel","Động cơ diesel"],["dc-wankel","Động cơ piston quay (Wankel)"],["dc-lammat","Hệ thống làm mát"],["dc-boitron","Hệ thống bôi trơn"]]},
+ {id:"dong-co",t:"Động cơ đốt trong",ls:[["dc-4ky","Chu trình 4 kỳ",1],["dc-2ky","Động cơ 2 kỳ",1],["dc-4xl","Động cơ 4 xi-lanh và thứ tự nổ",1],["dc-vvt","Phối khí thay đổi (VVT)",1],["dc-diesel","Động cơ diesel",1],["dc-wankel","Động cơ piston quay (Wankel)",1],["dc-lammat","Hệ thống làm mát",1],["dc-boitron","Hệ thống bôi trơn",1]]},
  {id:"nhien-lieu",t:"Nhiên liệu và nạp khí",ls:[["nl-chehoakhi","Bộ chế hòa khí"],["nl-phunxang","Phun xăng điện tử"],["nl-turbo","Tăng áp turbo"]]},
  {id:"danh-lua",t:"Đánh lửa",ls:[["dl-bochia","Bộ chia điện và tiếp điểm"],["dl-som","Góc đánh lửa sớm"],["dl-dientu","Đánh lửa điện tử"]]},
  {id:"hop-so",t:"Ly hợp và hộp số",ls:[["hs-lyhop","Ly hợp ma sát",1],["hs-san","Hộp số sàn"],["hs-bienmo","Biến mô thủy lực"],["hs-tudong","Hộp số tự động hành tinh"],["hs-dct","Hộp số ly hợp kép"]]},
@@ -11,7 +11,7 @@ const CAT=[
  {id:"lai",t:"Hệ thống lái",ls:[["l-ackermann","Hình thang lái"],["l-truvit","Cơ cấu lái trục vít – ê cu bi"],["l-troluc","Trợ lực lái"]]},
  {id:"phanh",t:"Hệ thống phanh",ls:[["p-dia","Phanh đĩa dẫn động thủy lực"],["p-abs","ABS chống bó cứng"],["p-trong","Phanh tang trống và phanh tay"]]},
  {id:"treo",t:"Hệ thống treo",ls:[["t-tayDon","Treo độc lập tay đòn kép"],["t-cauLien","Cầu sau liền"],["t-macpherson","Treo MacPherson"]]},
- {id:"xe-dien",t:"Xe điện",ls:[["pmsm","Động cơ PMSM và FOC",1],["xd-inverter","Inverter và SVPWM"],["xd-pin","Pin lithium-ion và BMS"],["xd-taisinh","Phanh tái sinh"]]},
+ {id:"xe-dien",t:"Xe điện",ls:[["pmsm","Động cơ PMSM và FOC",1],["xd-inverter","Inverter và SVPWM",1],["xd-pin","Pin lithium-ion và BMS",1],["xd-taisinh","Phanh tái sinh",1]]},
  {id:"tu-hanh",t:"Xe tự hành",ls:[["th-cambien","Cảm biến: camera, LiDAR, radar"],["th-purepursuit","Bám quỹ đạo Pure Pursuit"],["th-astar","Lập đường đi A*"]]}];
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
