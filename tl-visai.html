@@ -12,6 +12,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="mp/core.js?v=8"></script>
 <script>
 {
@@ -30,9 +31,9 @@ const calc=S=>{
 let th={c:0,L:0,R:0,p:0,s:0};
 MP.lesson({
  slug:"tl-visai",title:"Bộ vi sai",short:"Vi sai",
- home:[3.6,2.6,5.4],target:[0,0.1,0.2],floor:-0.86,
+ home:[2.5,2.2,5.6],target:[0,0.05,0.35],floor:-0.82,
  hint:"Kéo để xoay · Cuộn để phóng to · Bánh răng quay chậm 8 lần",
- legend:[["#c92a2a","Vành chậu và quả dứa"],["#868e96","Vỏ vi sai"],["#f59f00","Bánh răng hành tinh"],["#1c7ed6","Bánh răng bán trục"]],
+ legend:[["#c9a66b","Vành chậu và quả dứa"],["#8f99a3","Vỏ vi sai"],["#d0d4d8","Bánh răng hành tinh"],["#7d9cc0","Bánh răng bán trục"]],
  state:{v:30,dir:"trai",R:10,mode:"tt",T:120},
  overview:`<h2>Cho hai bánh xe quay khác tốc độ mà vẫn cùng được kéo</h2>
 <p>Khi xe vào cua, bánh phía ngoài đi một cung tròn dài hơn bánh phía trong trong cùng thời gian, nên phải quay nhanh hơn. Nếu hai bánh nối cứng bằng một trục, một bánh sẽ bị trượt lết trên mặt đường: mòn lốp, nặng lái, mất ổn định. Bộ vi sai nằm giữa hai bán trục để chia mô-men cho hai bánh nhưng vẫn cho chúng quay khác nhau.</p>
@@ -88,44 +89,85 @@ MP.lesson({
  compute:S=>{const c=calc(S);
   return{kpis:[["Tốc độ xe",c.move?MP.fmt(S.v)+" km/h":"0 km/h (đứng yên)",!c.move],["Bánh trái",MP.fmt(rpm(c.wL))+" v/ph"],["Bánh phải",MP.fmt(rpm(c.wR))+" v/ph"],["Vỏ vi sai (vành chậu)",MP.fmt(rpm(c.wc))+" v/ph"],["Quả dứa (trục các-đăng)",MP.fmt(rpm(c.wp))+" v/ph"],["Hành tinh quay quanh trục chữ thập",MP.fmt(rpm(Math.abs(c.ws)))+" v/ph"],["Mô-men vỏ vi sai",MP.fmt(c.Tc)+" Nm"],["Mô-men mỗi bán trục",MP.fmt(c.Th)+" Nm",c.slip],["Tổng lực kéo",MP.fmt(c.F)+" N",c.slip]].concat(c.slip?[["Bánh trượt","Mô-men bị giới hạn bởi bánh bám kém",true]]:[]),
    readout:`Trái <b>${MP.fmt(rpm(c.wL))}</b> · Phải <b>${MP.fmt(rpm(c.wR))}</b> v/ph<br>Vỏ vi sai ${MP.fmt(rpm(c.wc))} v/ph`}},
+ hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:1.0,env:0.6,sun:2.2},
  build:api=>{
-  const{THREE,scene,mat,reg,box,cyl,gear}=api;
-  const red=mat(0xc92a2a,{metalness:0.5,roughness:0.4}),blue=mat(0x1c7ed6,{metalness:0.5}),orange=mat(0xf59f00,{metalness:0.5}),steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
-  // Vỏ vi sai quay quanh trục x
+  const{THREE,scene,mat,reg,box,cyl}=api;const TAU=MP.TAU,D2R=Math.PI/180;
+  if(api.renderer)api.renderer.localClippingEnabled=true;
+  const lineM=new THREE.LineBasicMaterial({color:0x1e2226});
+  const edge=(o,th=30)=>{o.traverse(m=>{if(m.isMesh&&!m.userData.noEdge)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,th),lineM))});return o};
+  // ---------- Bánh răng côn răng thẳng: trục +y, đỉnh côn chia ở gốc toạ độ, răng thu nhỏ dần về đỉnh côn ----------
+  const bevel=(N,rp,dl,face,cT,cB,ph,hub,back=0.07)=>{
+   const a=rp/Math.tan(dl),Lc=Math.hypot(rp,a),s=1-face/Lc,m=2*rp/N,ha=m,hd=1.25*m,nr=a/Lc,ny=-rp/Lc,tA=Math.tan(20*D2R),pos=[];
+   const tri=(p,q,r)=>pos.push(...p,...q,...r);
+   for(let i=0;i<N;i++){const t=ph+i*TAU/N,c=Math.cos(t),sn=Math.sin(t);
+    const pt=(w,h)=>[rp*c-sn*w+nr*c*h,a+ny*h,rp*sn+c*w+nr*sn*h];
+    const w0=Math.PI*m/4+tA*hd,w1=Math.max(0.12*m,Math.PI*m/4-tA*ha);
+    const O=[pt(-w0,-hd),pt(w0,-hd),pt(w1,ha),pt(-w1,ha)],I=O.map(p=>p.map(v=>v*s));
+    tri(O[0],O[1],O[2]);tri(O[0],O[2],O[3]);tri(I[0],I[2],I[1]);tri(I[0],I[3],I[2]);
+    for(const[k,l]of[[0,1],[1,2],[2,3],[3,0]]){tri(O[k],I[k],I[l]);tri(O[k],I[l],O[l])}}
+   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+   const grp=new THREE.Group(),tm=new THREE.Mesh(g,mat(cT,{metalness:0.55,roughness:0.32,side:THREE.DoubleSide}));tm.userData.noEdge=true;tm.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,20),lineM));grp.add(tm);
+   const rO=[rp-hd*nr,a-hd*ny],rI=[s*(rp)-hd*nr,s*a-hd*ny],yb=rO[1]+back;
+   const prof=[[hub,rI[1]],rI,rO,[rO[0],yb],[hub,yb]].map(p=>new THREE.Vector2(Math.max(0.001,p[0]),p[1]));
+   const body=new THREE.Mesh(new THREE.LatheGeometry(prof,Math.max(48,N*3)),mat(cB,{metalness:0.5,roughness:0.38,side:THREE.DoubleSide}));grp.add(body);
+   grp.userData={a,yb};return grp};
+  // ---------- Kích thước (giả định) ----------
+  const RR=0.9,RP=RR*ZP/ZR,FR=0.22,RS=0.26,RH=RS*ZH/ZS,FS=0.1,XC=0.12;
+  const dR=Math.atan(ZR/ZP),dP=Math.PI/2-dR,dS=Math.atan(ZS/ZH),dH=Math.PI/2-dS;
+  const gold=0xc9a66b,goldD=0xa98a54;
+  // Vỏ vi sai (quay cùng vành chậu) chứa trục chữ thập và 2 bánh răng hành tinh
   const cas=new THREE.Group();scene.add(cas);
-  const shell=new THREE.Mesh(new THREE.SphereGeometry(0.52,32,20),mat(0x868e96,{transparent:true,opacity:0.22,side:THREE.DoubleSide}));shell.scale.set(0.9,1,1);cas.add(reg("case",shell));
-  const cross=cyl(0.045,0.045,0.8,steel);cas.add(reg("case",cross));
-  const ring=gear(0.85,ZR,0.12,red,0.08);ring.rotation.z=Math.PI/2;ring.position.x=-0.42;cas.add(reg("ring",ring));
-  const flange=cyl(0.62,0.62,0.06,mat(0x868e96,{metalness:0.5}));flange.rotation.z=Math.PI/2;flange.position.x=-0.34;cas.add(reg("case",flange));
-  const spiders=[];for(const s of[1,-1]){const g=new THREE.Group();g.position.y=s*0.3;cas.add(g);const sg=gear(0.17,ZH,0.1,orange,0.05,0.11);if(s<0)sg.rotation.x=Math.PI;g.add(reg("spider",sg));spiders.push({g,s})}
-  // Bánh răng bán trục, bán trục, bánh xe
-  const sides=[],wheels=[];
-  for(const s of[-1,1]){const g=new THREE.Group();scene.add(g);
-   const sg=gear(0.27,ZS,0.1,blue,0.05,0.17);sg.rotation.z=s*Math.PI/2;sg.position.x=s*0.3;g.add(reg("side",sg));
-   const ax=cyl(0.06,0.06,1.25,steel);ax.rotation.z=Math.PI/2;ax.position.x=s*0.95;g.add(reg("axle",ax));
-   const w=new THREE.Group();w.position.x=s*1.75;g.add(w);
-   const tire=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.2,16,40),mat(0x212529,{roughness:0.9}));tire.rotation.y=Math.PI/2;w.add(reg("wheel",tire));
-   const rim=cyl(0.5,0.5,0.12,mat(0xced4da,{metalness:0.6}),32);rim.rotation.z=Math.PI/2;w.add(reg("wheel",rim));
-   for(let i=0;i<5;i++){const sp=box(0.14,0.9,0.1,mat(0x495057));sp.rotation.x=i/5*Math.PI;sp.position.x=s*0.07;w.add(reg("wheel",sp))}
-   const mk=box(0.16,0.14,0.14,mat(0xe8452c));mk.position.set(s*0.08,0.58,0);w.add(reg("wheel",mk));
-   sides.push(g);wheels.push(w)}
-  // Quả dứa và trục các-đăng (trục z)
-  const pg=new THREE.Group();pg.position.set(-0.66,0,0.86);scene.add(pg);
-  const pin=gear(0.22,ZP,0.16,red,0.07,0.15);pin.rotation.x=Math.PI/2;pg.add(reg("pin",pin));
-  const sh=cyl(0.07,0.07,1.6,steel);sh.rotation.x=Math.PI/2;sh.position.z=0.9;pg.add(reg("shaft",sh));
-  const uj=box(0.2,0.2,0.12,mat(0x495057));uj.position.z=1.75;pg.add(reg("shaft",uj));
-  // Vỏ cầu (trong suốt) và mặt đường
-  const hous=new THREE.Mesh(new THREE.SphereGeometry(1.0,32,20,0,Math.PI*2,0,Math.PI),mat(0xadb5bd,{transparent:true,opacity:0.1,side:THREE.DoubleSide}));hous.scale.set(0.75,1,1.05);scene.add(hous);
-  for(const s of[-1,1]){const t=cyl(0.14,0.14,0.85,mat(0xadb5bd,{transparent:true,opacity:0.15}));t.rotation.z=Math.PI/2;t.position.x=s*1.05;scene.add(t)}
+  const ring=bevel(ZR,RR,dR,FR,gold,goldD,Math.PI/2,0.55);ring.rotation.z=Math.PI/2;cas.add(reg("ring",ring));   // trục +y -> -x
+  const CPc=[new THREE.Plane(new THREE.Vector3(0,-1,0),0),new THREE.Plane(new THREE.Vector3(0,0,-1),0)];
+  const caseM=mat(0x8f99a3,{metalness:0.45,roughness:0.4,side:THREE.DoubleSide,clippingPlanes:CPc,clipIntersection:true});
+  const caseG=new THREE.LatheGeometry([[0.2,-0.34],[0.28,-0.3],[0.42,-0.12],[0.44,0.05],[0.4,0.22],[0.24,0.36],[0.15,0.4],[0.15,0.52]].map(p=>new THREE.Vector2(p[0],p[1])),64);
+  const cs=new THREE.Mesh(caseG,caseM);cs.rotation.z=-Math.PI/2;cs.position.x=XC;cas.add(reg("case",cs));
+  const fl=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.05,64,1,true),caseM);fl.rotation.z=Math.PI/2;fl.position.x=-0.21-0.07;cas.add(fl);
+  const flD=new THREE.Mesh(new THREE.RingGeometry(0.4,0.6,64),caseM);flD.rotation.y=Math.PI/2;flD.position.x=-0.27;cas.add(reg("case",flD));
+  const steel=mat(0xc4c8cc,{metalness:0.55,roughness:0.35});
+  const cross=cyl(0.045,0.045,0.84,steel);cross.position.x=XC;cas.add(reg("case",cross));
+  const spiders=[];for(const sg of[1,-1]){const g=new THREE.Group();g.position.x=XC;if(sg<0)g.rotation.x=Math.PI;cas.add(g);const sp=new THREE.Group();g.add(sp);
+   sp.add(edge(bevel(ZH,RH,dH,FS,0xd0d4d8,0xb5bcc4,Math.PI/ZH,0.045)));spiders.push(sp);reg("spider",g)}
+  // Bánh răng bán trục, bán trục và bánh xe
+  const blueT=0x7d9cc0,blueB=0x6a87a8,sides=[],wheels=[];
+  for(const sd of[-1,1]){const g=new THREE.Group();scene.add(g);
+   const sgr=bevel(ZS,RS,dS,FS,blueT,blueB,0,0.06);sgr.rotation.z=-sd*Math.PI/2;sgr.position.x=XC;g.add(reg("side",sgr));
+   const ax=cyl(0.065,0.065,2.05,steel);ax.rotation.z=Math.PI/2;ax.position.x=XC+sd*1.2;g.add(reg("axle",ax));
+   const w=new THREE.Group();w.position.x=sd*2.45;g.add(w);
+   const tire=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.2,18,48),mat(0x2a2e33,{roughness:0.9}));tire.rotation.y=Math.PI/2;w.add(reg("wheel",tire));
+   const rim=cyl(0.46,0.46,0.14,mat(0xc4c8cc,{metalness:0.6,roughness:0.3}),40);rim.rotation.z=Math.PI/2;w.add(reg("wheel",rim));
+   for(let i=0;i<5;i++){const sp=box(0.12,0.86,0.08,mat(0x59606a));sp.rotation.x=i/5*Math.PI;sp.position.x=sd*0.08;w.add(reg("wheel",sp))}
+   const mk=box(0.16,0.12,0.12,mat(0xe2553a));mk.position.set(sd*0.09,0.55,0);w.add(reg("wheel",mk));sides.push(g);wheels.push(w)}
+  // Bánh răng quả dứa và trục các-đăng (trục z)
+  const pg=new THREE.Group();scene.add(pg);
+  const pin=bevel(ZP,RP,dP,FR,gold,goldD,Math.PI+Math.PI/ZP,0.07,0.06);pin.rotation.x=Math.PI/2;pg.add(reg("pin",pin));
+  const psh=cyl(0.08,0.08,1.4,steel);psh.rotation.x=Math.PI/2;psh.position.z=RR+0.75;pg.add(reg("shaft",psh));
+  const yoke=new THREE.Group();yoke.position.z=RR+1.5;pg.add(yoke);yoke.add(reg("shaft",cyl(0.16,0.16,0.08,mat(0x59606a),32)));for(const s of[-1,1]){const e=box(0.06,0.1,0.3,mat(0x59606a));e.position.set(s*0.13,0,0.14);e.rotation.x=Math.PI/2;yoke.add(reg("shaft",e))}
+  yoke.children.forEach(c=>c.rotation.x=0);
+  // ---------- Vỏ cầu cắt 1/4 phía trên – phía trước để nhìn vào trong ----------
+  const CP=[new THREE.Plane(new THREE.Vector3(0,-1,0),0),new THREE.Plane(new THREE.Vector3(0,0,-1),0)];
+  const hO=mat(0x3d4248,{metalness:0.15,roughness:0.75,clippingPlanes:CP,clipIntersection:true}),hI=mat(0x6b737c,{roughness:0.8,side:THREE.BackSide,clippingPlanes:CP,clipIntersection:true});
+  const shell=(geo,set)=>{const o=new THREE.Mesh(geo,hO),i=new THREE.Mesh(geo,hI);set(o);set(i);scene.add(reg("house",o));scene.add(i);return o};
+  shell(new THREE.SphereGeometry(1.08,64,40),o=>o.scale.set(0.62,1.05,1.1));
+  for(const sd of[-1,1])shell(new THREE.CylinderGeometry(0.17,0.24,1.35,40,1,true),o=>{o.rotation.z=Math.PI/2;o.position.x=sd*1.25});
+  shell(new THREE.CylinderGeometry(0.24,0.36,0.85,40,1,true),o=>{o.rotation.x=Math.PI/2;o.position.z=1.32});
+  // ổ đỡ vỏ vi sai và ổ đỡ quả dứa
+  const brgM=mat(0xd8dbde,{metalness:0.6,roughness:0.3});
+  for(const sd of[-1,1]){const b=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.05,10,32),brgM);b.rotation.y=Math.PI/2;b.position.x=XC+sd*0.58;scene.add(reg("brg",b))}
+  for(const z of[RR+0.25,RR+0.6]){const b=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.045,10,28),brgM);b.position.z=z;scene.add(reg("brg",b))}
   const iceM=new THREE.MeshStandardMaterial({color:0xa5d8ff,transparent:true,opacity:0.8});iceM.userData.keep=true;
-  const ice=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.02,2.2),iceM);ice.position.set(-1.75,-0.83,0);scene.add(ice);
+  const ice=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.02,2.2),iceM);ice.position.set(-2.45,-0.81,0);scene.add(ice);
   const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
   return{
-   labels:[{k:"ring",t:"Vành chậu",p:()=>V3(-0.45,0.95,0.2)},{k:"pin",t:"Quả dứa",p:()=>V3(-0.66,0.32,0.9)},{k:"shaft",t:"Trục các-đăng",p:()=>V3(-0.66,0.25,2.4)},{k:"case",t:"Vỏ vi sai",p:()=>V3(0.25,0.55,0.1)},{k:"spider",t:"Bánh răng hành tinh",p:()=>V3(0,0.52,0.05)},{k:"side",t:"Bánh răng bán trục",p:()=>V3(0.32,-0.38,0.2)},{k:"axle",t:"Bán trục",p:()=>V3(1.0,0.22,0)},{k:"wheel",t:"Bánh trái",p:()=>V3(-1.75,1.0,0)},{k:"wheel",t:"Bánh phải",p:()=>V3(1.75,1.0,0)}],
-   tick:(dt,S)=>{const c=calc(S),k=dt/8;
-    th.c+=c.wc*k;th.L+=c.wL*k;th.R+=c.wR*k;th.p+=c.wp*k;
-    cas.rotation.x=th.c;sides[0].rotation.x=th.L;sides[1].rotation.x=th.R;pg.rotation.z=th.p;
-    const rel=(th.L-th.R)/2*ZS/ZH;for(const sp of spiders)sp.g.rotation.y=sp.s*rel;
+   labels:[{k:"ring",t:"Bánh răng vành chậu",p:()=>V3(-0.3,1.0,0.3)},{k:"pin",t:"Bánh răng quả dứa",p:()=>V3(0.05,-0.35,1.05)},{k:"shaft",t:"Trục các-đăng",p:()=>V3(0.25,0.2,2.45)},
+    {k:"case",t:"Vỏ vi sai",p:()=>V3(0.55,0.5,0.15)},{k:"spider",t:"Bánh răng hành tinh",p:()=>V3(0.15,0.62,0.15)},{k:"side",t:"Bánh răng bán trục",p:()=>V3(0.42,-0.2,0.35)},
+    {k:"axle",t:"Bán trục trái",p:()=>V3(-1.3,0.28,0.2)},{k:"axle",t:"Bán trục phải",p:()=>V3(1.3,0.28,0.2)},{k:"house",t:"Vỏ cầu",p:()=>V3(-0.55,-0.95,0.4)},
+    {k:"brg",t:"Ổ đỡ",p:()=>V3(0.75,-0.45,0.1)},{k:"wheel",t:"Bánh trái",p:()=>V3(-2.45,0.95,0)},{k:"wheel",t:"Bánh phải",p:()=>V3(2.45,0.95,0)}],
+   tick:(dt,S)=>{const c=calc(S),k=Math.max(0,dt)/8;
+    th.c+=c.wc*k;th.L+=c.wL*k;th.R+=c.wR*k;
+    cas.rotation.x=th.c;sides[0].rotation.x=th.L;sides[1].rotation.x=th.R;
+    pg.rotation.z=th.c*ZR/ZP;                                  // quả dứa quay nhanh gấp i0 = 41/10 lần vành chậu
+    const sp=-(ZS/ZH)*(th.R-th.c);for(const s of spiders)s.rotation.y=sp;   // hành tinh tự quay khi hai bánh khác tốc độ
     ice.visible=S.mode==="bang"}};
  }});
 }
