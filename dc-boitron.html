@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hệ thống bôi trơn</title>
+<meta name="description" content="Mô phỏng 3D tương tác hệ thống bôi trơn cưỡng bức động cơ – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Mô hình đơn giản, số liệu giả định: dầu SAE 5W-30, bơm bánh răng, van an toàn 5 bar, công tắc áp suất 0,3 bar
+const PREL=5,PSW=0.3,G0=47.1;
+const visc=T=>60*Math.exp(-0.0299*(T-40));
+const calc=(S,rpm=S.rpm,T=S.T,wear=S.wear)=>{const mu=visc(T),Q=0.0055*rpm*(S.level==="thieu"&&rpm>2500?0.55:1),G=G0*wear**3/mu;
+ let p=Q/G,relief=false;if(p>PREL){p=PREL;relief=true}const Qb=Math.min(Q,p*G),dpf=Qb*mu*(S.filter==="tac"?0.006:0.00015),byp=dpf>1;
+ return{mu,Q,p,relief,Qb,dpf:Math.min(dpf,1),byp,light:p<PSW}};
+let flick=0;
+MP.lesson({
+ slug:"dc-boitron",title:"Hệ thống bôi trơn cưỡng bức",short:"Hệ thống bôi trơn",
+ home:[1.0,1.8,6.0],target:[0,0,0],floor:-1.6,
+ hint:"Kéo để xoay · Cuộn để phóng to",
+ legend:[["#f59f00","Dầu bôi trơn"],["#e03131","Đèn báo áp suất dầu"],["#1c7ed6","Bơm dầu"]],
+ state:{rpm:800,T:100,wear:1,filter:"sach",level:"du"},
+ overview:`<h2>Một lớp dầu mỏng giữa các mặt ma sát</h2>
+<p>Trong ổ trục, cổ trục không chạm trực tiếp bạc lót mà nổi trên một màng dầu dày vài micromet. Màng dầu này chỉ tồn tại khi luôn có dầu mới được bơm vào với áp suất đủ lớn. Dầu còn mang nhiệt ra khỏi piston, ổ trục, làm kín xéc-măng và cuốn mạt kim loại về lọc.</p>
+<h3>Đường dầu</h3>
+<p><b>Bơm dầu</b> (bánh răng, dẫn động từ trục khuỷu) hút dầu từ <b>các-te</b> qua lưới lọc thô, đẩy qua <b>lọc dầu</b> vào <b>đường dầu chính</b> dọc thân máy. Từ đó dầu theo các lỗ khoan đến <b>ổ trục chính</b>, qua lỗ trong trục khuỷu tới ổ thanh truyền, và lên <b>nắp máy</b> bôi trơn trục cam, rồi tự chảy về các-te.</p>
+<h3>Hai van an toàn</h3>
+<p><b>Van giới hạn áp suất</b> ở bơm: khi dầu nguội đặc hoặc tốc độ cao, áp suất vượt khoảng ${PREL} bar thì van mở xả dầu về các-te. <b>Van an toàn lọc</b>: khi lọc tắc, chênh áp qua lọc lớn, van mở cho dầu đi tắt không qua lọc để máy không bị thiếu dầu, nhưng dầu bẩn đi vào ổ trục.</p>
+<h3>Áp suất dầu phụ thuộc vào gì</h3>
+<div class="f">p ≈ Q<sub>bơm</sub> / G<sub>ổ trục</sub>, G ~ (khe hở)³ / độ nhớt</div>
+<p>Bơm là bơm thể tích nên lưu lượng tăng theo vòng tua. Áp suất do "sức cản" của các ổ trục tạo ra: dầu nóng loãng hoặc khe hở ổ trục lớn (mòn) thì dầu thoát dễ, áp suất thấp. Khi áp suất dưới khoảng ${PSW} bar, công tắc áp suất dầu đóng mạch, đèn báo đỏ trên bảng đồng hồ sáng.</p>
+<p class="note" style="margin-top:6px">Mô hình và số liệu giả định để thấy xu hướng; giá trị chuẩn của từng động cơ tra trong tài liệu sửa chữa.</p>`,
+ parts:[["pan","Các-te và lưới lọc thô","Chứa dầu; lưới lọc ở đầu ống hút chặn cặn lớn."],["pump","Bơm dầu bánh răng","Hai bánh răng ăn khớp, dầu đi vòng theo kẽ răng từ cửa hút sang cửa đẩy."],["relief","Van giới hạn áp suất","Lò xo giữ viên bi hay con trượt; áp suất vượt mức thì mở xả dầu về các-te."],["filter","Lọc dầu","Lõi giấy lọc hạt nhỏ; có van an toàn đi tắt và van một chiều chống dầu chảy ngược khi tắt máy."],["gallery","Đường dầu chính","Lỗ khoan dọc thân máy, chia dầu đến từng ổ trục và lên nắp máy."],["bear","Ổ trục chính và ổ thanh truyền","Bạc lót trượt; khe hở chuẩn khoảng 0,02–0,05 mm. Mòn thì khe hở tăng, áp suất dầu giảm."],["cam","Trục cam và nắp máy","Dầu lên nắp máy bôi trơn cổ trục cam, vấu cam, rồi chảy về các-te."],["sw","Công tắc áp suất dầu","Báo đèn đỏ khi áp suất quá thấp. Đèn sáng khi máy chạy thì phải tắt máy ngay."]],
+ steps:[
+  ["Khởi động nguội","Dầu 20 °C rất đặc: áp suất đạt mức giới hạn, van giới hạn áp suất mở xả bớt dầu về các-te.",{T:20,rpm:1500,wear:1,filter:"sach",level:"du"},"relief"],
+  ["Cầm chừng khi nóng","Dầu 100 °C loãng, 800 v/ph: áp suất khoảng 1 bar, vẫn trên ngưỡng báo đèn.",{T:100,rpm:800,wear:1,filter:"sach",level:"du"},"sw"],
+  ["Chạy 3 000 v/ph","Lưu lượng bơm tăng theo vòng tua, áp suất khoảng 3,5 bar.",{T:100,rpm:3000,wear:1,filter:"sach",level:"du"},"pump"],
+  ["Ổ trục mòn","Khe hở ổ trục tăng 1,5 lần: dầu thoát nhanh, áp suất cầm chừng tụt dưới 0,3 bar, đèn báo áp suất dầu sáng.",{T:100,rpm:800,wear:1.5,filter:"sach",level:"du"},"bear"],
+  ["Lọc dầu tắc","Lọc tắc, dầu nguội: chênh áp qua lọc lớn, van an toàn mở, dầu chưa lọc đi thẳng vào ổ trục. Thay dầu và lọc đúng hạn.",{T:40,rpm:2500,wear:1,filter:"tac",level:"du"},"filter"],
+  ["Thiếu dầu","Mức dầu thấp: khi vòng tua cao hoặc ôm cua, ống hút hút cả không khí, áp suất chập chờn, đèn nháy.",{T:100,rpm:4000,wear:1,filter:"sach",level:"thieu"},"pan"]],
+ controls:[{key:"rpm",label:"Tốc độ động cơ",type:"range",min:600,max:6500,step:100,unit:"v/ph"},{key:"T",label:"Nhiệt độ dầu",type:"range",min:-10,max:130,step:1,unit:"°C"},{key:"wear",label:"Khe hở ổ trục (so với mới)",type:"range",min:1,max:2,step:0.05,dec:2,unit:"lần"},
+  {key:"filter",label:"Lọc dầu",type:"seg",options:[["sach","Sạch"],["tac","Tắc"]]},{key:"level",label:"Mức dầu",type:"seg",options:[["du","Đủ"],["thieu","Thiếu"]]}],
+ chartNote:"Đồ thị trên: áp suất dầu theo vòng tua ở nhiệt độ và độ mòn đang chọn (xanh đậm) và của động cơ mới, dầu nóng 100 °C (xám). Vạch đỏ là ngưỡng báo đèn, vạch cam là áp suất mở van giới hạn. Đồ thị dưới: độ nhớt dầu theo nhiệt độ (mô hình).",
+ charts:[
+  {title:"Áp suất dầu theo vòng tua",h:190,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[600,6500],y:[0,6],xt:[1000,2000,3000,4000,5000,6000],xf:v=>v/1000+"k",yt:[0,1,2,3,4,5,6],yl:"bar"});
+   MP.path(x,P,[[600,PSW],[6500,PSW]],"#e03131",1.4,[5,4]);MP.path(x,P,[[600,PREL],[6500,PREL]],"#f59f00",1.4,[5,4]);
+   MP.path(x,P,MP.fn(n=>calc(S,n,100,1).p,600,6500),"#adb5bd",1.8);MP.path(x,P,MP.fn(n=>calc(S,n).p,600,6500),"#0a4596",2.4);MP.dot(x,P,S.rpm,calc(S).p)}},
+  {title:"Độ nhớt dầu theo nhiệt độ",h:150,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[-10,130],y:[0,300],xt:[0,20,40,60,80,100,120],xf:v=>v+"°",yt:[0,100,200,300],yl:"cSt"});
+   MP.path(x,P,MP.fn(visc,-10,130),"#f08c00",2.2);MP.dot(x,P,S.T,Math.min(300,visc(S.T)))}}],
+ compute:S=>{const c=calc(S),air=S.level==="thieu"&&S.rpm>2500;
+  return{c,kpis:[["Lưu lượng bơm",MP.fmt(c.Q,1)+" L/ph"],["Độ nhớt dầu",MP.fmt(c.mu)+" cSt"],["Áp suất đường dầu chính",MP.fmt(c.p,2)+" bar",c.light],["Van giới hạn áp suất",c.relief?"Mở, xả về các-te":"Đóng"],["Van an toàn lọc",c.byp?"Mở: dầu không qua lọc":"Đóng",c.byp],["Đèn báo áp suất dầu",c.light?"SÁNG":air?"Chập chờn":"Tắt",c.light||air]],
+   readout:`Áp suất <b>${MP.fmt(c.p,2)} bar</b> · ${MP.fmt(c.Q,1)} L/ph<br>${c.light?"Đèn báo dầu SÁNG":c.relief?"Van giới hạn đang mở":"Bình thường"}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl,gear}=api;
+  const oilM=new THREE.MeshStandardMaterial({color:0xf59f00,transparent:true,opacity:0.6});oilM.userData.keep=true;
+  const pan=box(3.4,0.55,1.3,mat(0xadb5bd,{transparent:true,opacity:0.2}));pan.position.y=-1.25;scene.add(reg("pan",pan));
+  const oil=box(3.3,0.3,1.2,oilM);oil.position.y=-1.38;scene.add(reg("pan",oil));
+  const blk=box(3.4,1.6,1.1,mat(0xc3ccd8,{transparent:true,opacity:0.12}));blk.position.y=0.15;scene.add(blk);
+  const crank=new THREE.Group();crank.position.y=-0.55;scene.add(crank);const steel=mat(0x8a96a8,{metalness:0.6});
+  const cs=cyl(0.08,0.08,3.2,steel);cs.rotation.z=Math.PI/2;crank.add(reg("bear",cs));
+  const mains=[-1.4,-0.7,0,0.7,1.4];mains.forEach(x0=>{const b=cyl(0.15,0.15,0.16,mat(0xadb5bd,{metalness:0.6}));b.rotation.z=Math.PI/2;b.position.set(x0,-0.55,0);scene.add(reg("bear",b))});
+  [-1.05,-0.35,0.35,1.05].forEach((x0,i)=>{const p=cyl(0.09,0.09,0.2,steel);p.rotation.z=Math.PI/2;p.position.set(x0,i===1||i===2?-0.2:0.2,0);crank.add(reg("bear",p))});
+  const cam=cyl(0.07,0.07,3.2,steel);cam.rotation.z=Math.PI/2;cam.position.y=1.15;scene.add(reg("cam",cam));
+  mains.forEach(x0=>{const b=cyl(0.12,0.12,0.12,mat(0xadb5bd,{metalness:0.6}));b.rotation.z=Math.PI/2;b.position.set(x0,1.15,0);scene.add(reg("cam",b))});
+  const pump=new THREE.Group();pump.position.set(-1.9,-0.8,0.45);scene.add(pump);const pb=box(0.5,0.32,0.2,mat(0x1c7ed6,{transparent:true,opacity:0.3}));pump.add(reg("pump",pb));
+  const g1=gear(0.1,10,0.12,mat(0x1c7ed6,{metalness:0.5}),0.035),g2=gear(0.1,10,0.12,mat(0x1971c2,{metalness:0.5}),0.035);[g1,g2].forEach((g,i)=>{g.rotation.x=Math.PI/2;g.position.x=i?0.1:-0.1;pump.add(reg("pump",g))});
+  const rel=box(0.12,0.12,0.3,mat(0x2f9e44));rel.position.set(-1.9,-0.55,0.75);scene.add(reg("relief",rel));
+  const filt=cyl(0.2,0.2,0.45,mat(0xe8590c,{metalness:0.3}));filt.position.set(-2.0,0.05,0.7);scene.add(reg("filter",filt));
+  const gal=MP.tube(api,[[-1.8,0.05,0.5],[-1.5,0.05,0.42],[0,0.05,0.42],[1.6,0.05,0.42]],0.045,oilM);scene.add(reg("gallery",gal));
+  const sw=new THREE.Group();sw.position.set(1.75,0.05,0.42);scene.add(sw);sw.add(reg("sw",box(0.14,0.14,0.14,mat(0x343a40))));
+  const lampM=new THREE.MeshStandardMaterial({color:0x495057});lampM.userData.keep=true;const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.12,16,12),lampM);lamp.position.set(1.75,0.5,0.6);scene.add(lamp);
+  const pick=[[-1.6,-1.4,0.2],[-1.8,-1.2,0.35],[-1.9,-0.95,0.45]],toF=[[-1.75,-0.8,0.5],[-1.95,-0.4,0.65],[-2.0,-0.15,0.7]],fToG=[[-2.0,0.27,0.7],[-1.9,0.25,0.55],[-1.6,0.05,0.42],[1.6,0.05,0.42]];
+  scene.add(reg("pan",MP.tube(api,pick,0.05,oilM)));scene.add(reg("pump",MP.tube(api,toF,0.045,oilM)));
+  const relR=[[-1.9,-0.55,0.9],[-1.7,-0.9,1.0],[-1.5,-1.3,0.8]];scene.add(reg("relief",MP.tube(api,relR,0.035,oilM)));
+  const riser=[[1.4,0.05,0.42],[1.55,0.6,0.35],[1.5,1.05,0.2],[1.0,1.25,0.15],[-1.5,1.25,0.15]];scene.add(reg("gallery",MP.tube(api,riser,0.035,oilM)));
+  const drops=mains.map(x0=>{const p=[[x0,0.05,0.42],[x0,-0.2,0.25],[x0,-0.45,0.08]];scene.add(reg("gallery",MP.tube(api,p,0.025,oilM)));return MP.flow(api,p,3,0xffa94d,0.04)});
+  const fP=MP.flow(api,pick.concat(toF),6,0xffa94d,0.05),fG=MP.flow(api,fToG,10,0xffa94d,0.05),fR=MP.flow(api,relR,4,0xffa94d,0.04),fU=MP.flow(api,riser,6,0xffa94d,0.04);
+  const fD=MP.flow(api,[[-1.4,1.0,-0.4],[-1.5,0.2,-0.5],[-1.4,-0.6,-0.5],[-1.2,-1.25,-0.4]],5,0xffa94d,0.04);
+  const byM=new THREE.MeshStandardMaterial({color:0x868e96});byM.userData.keep=true;const byv=new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8),byM);byv.position.set(-2.0,0.3,0.92);scene.add(byv);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);let ang=0;
+  return{labels:[{k:"pan",t:"Các-te dầu",p:()=>V3(1.2,-1.0,0.7)},{k:"pump",t:"Bơm dầu",p:()=>V3(-1.9,-1.05,0.6)},{k:"relief",t:"Van giới hạn",p:()=>V3(-1.6,-0.4,1.0)},{k:"filter",t:"Lọc dầu",p:()=>V3(-2.35,0.35,0.7)},{k:"gallery",t:"Đường dầu chính",p:()=>V3(0.3,0.25,0.45)},{k:"bear",t:"Ổ trục chính",p:()=>V3(0.7,-0.85,0.2)},{k:"cam",t:"Trục cam",p:()=>V3(0,1.4,0)},{k:"sw",t:"Công tắc áp suất",p:()=>V3(1.75,0.8,0.6)}],
+   tick:(dt,S,R)=>{const c=R.c||calc(S),air=S.level==="thieu"&&S.rpm>2500;flick+=dt;
+    ang+=dt*S.rpm/60*0.3;g1.rotation.y=ang*MP.TAU;g2.rotation.y=-ang*MP.TAU+0.3;crank.rotation.x=ang*MP.TAU*0.5;
+    const sp=0.25+c.Q/12;fP.step(dt,sp);fG.step(dt,sp*(c.Qb/c.Q),true);fR.step(dt,sp,c.relief);fU.step(dt,sp*0.6);fD.step(dt,0.4);drops.forEach(f=>f.step(dt,sp*0.6));
+    const on=c.light||(air&&Math.sin(flick*12)>0);lampM.color.setHex(on?0xff2d2d:0x495057);lampM.emissive.setHex(on?0xff0000:0);lampM.emissiveIntensity=on?0.8:0;
+    byM.color.setHex(c.byp?0xe03131:0x868e96);oil.scale.y=S.level==="thieu"?0.35:1;oil.position.y=S.level==="thieu"?-1.47:-1.38;
+    const k=Math.max(0,Math.min(1,(c.mu-10)/120));oilM.color.setHSL(0.1-0.05*k,0.9,0.5-0.2*k)}};
+ }});
+
+}
+</script>
+</body>
+</html>
