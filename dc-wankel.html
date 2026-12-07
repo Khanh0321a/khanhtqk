@@ -12,7 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="mp/core.js?v=7"></script>
+<script src="mp/core.js?v=8"></script>
 <script src="mp/kit.js?v=3"></script>
 <script>
 {
@@ -68,6 +68,7 @@ MP.lesson({
  compute:S=>{const th=rad(S.ang),cs=[0,1,2].map(k=>{const c=chamber(th,k,30);return{ph:phase(c.psi)[0],v:areaP(c.pts)/VMAX,p:pres(th,k)}});
   return{kpis:[["Góc trục lệch tâm",MP.fmt(S.ang%1080)+"°"],["Góc quay rôto",MP.fmt((S.ang%1080)/3)+"°"],...cs.map((c,i)=>["Buồng "+(i+1),c.ph+" · "+MP.fmt(c.v*100)+" % · "+MP.fmt(c.p,1)+" bar"]),["Tỉ số nén (mô hình)",MP.fmt(CR,1)],["Dung tích một buồng",MP.fmt(DISP)+" cm³"],["Rôto quay",MP.fmt(S.rpm/3)+" v/ph"],["Lần sinh công mỗi giây (1 rôto)",MP.fmt(S.rpm/60)]],
    readout:`Trục <b>${MP.fmt(S.ang%1080)}°</b> · rôto ${MP.fmt((S.ang%1080)/3)}°<br>Buồng 1: ${cs[0].ph}`}},
+ hq:{},
  build:api=>{const{THREE,scene,mat,reg,box,cyl,ring,gear}=api;const D=0.5;
   const hs=new THREE.Shape();hs.absellipse(0,0,R+e+0.32,R-e+0.4,0,MP.TAU,false);const hole=new THREE.Path();for(let i=0;i<=120;i++){const p=H(i/120*MP.TAU);i?hole.lineTo(p[0],p[1]):hole.moveTo(p[0],p[1])}hs.holes.push(hole);
   const hg=new THREE.ExtrudeGeometry(hs,{depth:D,bevelEnabled:false,curveSegments:48});hg.translate(0,0,-D/2);
