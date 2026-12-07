@@ -46,7 +46,7 @@ const cycle=ign=>{if(cache[ign])return cache[ign];
 
 MP.lesson({
  slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
- home:[3.4,2.9,5.6],target:[0,1.35,0],floor:-1.05,
+ home:[4.6,3.4,7.4],target:[0,1.45,0],floor:-1.05,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:[["#4dabf7","Hỗn hợp nạp"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí cháy"],["#12b886","Nước làm mát"],["#f59f00","Dầu bôi trơn"]],
  state:{ang:60,play:0.25,rpm:3000,ign:18},
@@ -137,9 +137,9 @@ MP.lesson({
   const R=r*K,L=E.Lr*K,BR=E.B/2*K,CH=0.27,SK=0.21,DECK=(r+E.Lr)*K+CH+0.012;
   // Vật liệu
   const M={
-   steel:mat(0x9aa3ad,{metalness:0.85,roughness:0.32}),forged:mat(0x7d8691,{metalness:0.8,roughness:0.38}),
-   alu:mat(0xc9cdd3,{metalness:0.65,roughness:0.4,side:THREE.DoubleSide}),ring:mat(0x3d4248,{metalness:0.7,roughness:0.35,side:THREE.DoubleSide}),
-   dark:mat(0x2b2f33,{metalness:0.5,roughness:0.5}),iron:mat(0x8a9099,{metalness:0.55,roughness:0.6,side:THREE.DoubleSide}),
+   steel:mat(0x6f7882,{metalness:0.85,roughness:0.32}),forged:mat(0x58606a,{metalness:0.8,roughness:0.38}),
+   alu:mat(0xa7adb5,{metalness:0.65,roughness:0.4,side:THREE.DoubleSide}),ring:mat(0x3d4248,{metalness:0.7,roughness:0.35,side:THREE.DoubleSide}),
+   dark:mat(0x2b2f33,{metalness:0.5,roughness:0.5}),iron:mat(0x666d75,{metalness:0.55,roughness:0.6,side:THREE.DoubleSide}),
    vin:mat(0x9fb2cc,{metalness:0.85,roughness:0.3,side:THREE.DoubleSide}),vex:mat(0xb8a08a,{metalness:0.85,roughness:0.35,side:THREE.DoubleSide}),
    glass:o=>mat(0xc3ccd8,{transparent:true,opacity:o,metalness:0.2,roughness:0.6,depthWrite:false})};
   const lathe=(pts,m,cut)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),64,cut?Math.PI/2:0,cut?Math.PI*1.5:TAU),m);
@@ -153,7 +153,6 @@ MP.lesson({
   for(const z of[-0.19,0.19]){const w=extr(web,0.12,M.forged,0.012);w.position.z=z;crank.add(reg("crank",w))}
   const cp=zcyl(0.19,0.26,M.steel);cp.position.y=R;crank.add(reg("crank",cp));
   const csp=api.gear(0.18,20,0.08,M.dark,0.045);csp.rotation.x=Math.PI/2;csp.position.z=-0.9;crank.add(reg("belt",csp));
-  const pul=zcyl(0.3,0.1,M.dark);pul.position.z=0.58;crank.add(reg("crank",pul));
   // ---------- Thanh truyền (đầu to ở gốc, trục dọc +y) ----------
   const rodG=new THREE.Group();scene.add(rodG);
   const rs=new THREE.Shape(),bi=Math.atan2(0.27,0.13),sa=Math.atan2(-0.132,0.09);
