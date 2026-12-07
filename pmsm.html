@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Động cơ PMSM và FOC</title>
+<meta name="description" content="Mô phỏng 3D tương tác động cơ đồng bộ nam châm vĩnh cửu (PMSM) và điều khiển định hướng từ trường (FOC) – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-learning: bài học kỹ thuật tương tác, rõ ràng, chính xác
+   IDEA mặt cắt động cơ điện trên bàn thí nghiệm, như bản vẽ kỹ thuật sống
+   PICTURE mô hình 3D stator 12 rãnh, rotor 8 cực nam châm chìm, vector dòng điện quay
+   COLOUR nền trắng, xanh LHU đậm, pha A vàng – B xanh lá – C đỏ, nam châm N tím / S xám
+   TYPE Be Vietnam Pro 800 tiêu đề + Be Vietnam Pro nội dung
+   LAYOUT trái 3D, phải bảng 4 tab, dưới dải bài học; điện thoại xếp dọc */
+:root{color-scheme:light;--bg:#f4f7fb;--card:#fff;--ink:#0d1b2e;--mut:#4a5a70;--line:#d5e1f1;--blue:#0b56b3;--deep:#0a4596;--soft:#e9f1fc;--acc:#e8452c;--pa:#e0a100;--pb:#2f9e44;--pc:#e03131;--n:#6741d9;--s:#868e96}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;display:flex;flex-direction:column}
+a{color:var(--blue)}
+header{display:flex;align-items:center;gap:14px;padding:10px max(2vw,14px);background:var(--deep);color:#fff;flex:none}
+header .logo{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+header h1{font-size:clamp(17px,2vw,22px);font-weight:800;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:13px;color:#c9dbf7;white-space:nowrap}
+header .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+header a.back{color:#fff;text-decoration:none;font-size:14px;border:1px solid #ffffff55;border-radius:8px;padding:8px 12px;white-space:nowrap}
+.app{flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:12px max(2vw,14px);min-height:0}
+.stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:360px}
+.stage canvas.gl{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-100%);font-size:11.5px;font-weight:700;letter-spacing:.02em;background:#fff;border:1.5px solid var(--ink);border-radius:5px;padding:2px 7px;white-space:nowrap;pointer-events:none;text-transform:uppercase}
+.lbl.hi{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12.5px;color:var(--mut);background:#ffffffd9;padding:3px 8px;border-radius:6px}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button,.ibtn{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;background:#ffffffe6;padding:6px 10px;border-radius:8px;border:1px solid var(--line);max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.readout{position:absolute;right:10px;top:10px;background:#ffffffe6;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.readout b{font-size:15px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border:1px solid transparent;border-radius:8px;background:none;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--deep);color:#fff}
+.body{padding:16px 18px;overflow:auto;flex:1}
+.body h2{font-size:20px;font-weight:800;margin:0 0 8px;letter-spacing:-.01em}
+.body h3{font-size:14px;font-weight:800;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.02em;color:var(--deep)}
+.body p{margin:0 0 10px}
+.fig{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:#fbfdff}
+.fig svg{width:100%;height:auto;display:block}
+.cap{font-size:13px;color:var(--mut);margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--soft);padding:8px 10px;border-radius:8px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.parts li:hover,.parts li.on{border-color:var(--acc);background:#fff5f3}
+.parts b{display:block;font-size:15px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 48px;margin-bottom:8px;cursor:pointer}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--deep);font-weight:800;display:grid;place-items:center;font-size:13px}
+.steps li.on{border-color:var(--deep);background:var(--soft)}
+.steps li.on::before{background:var(--deep);color:#fff}
+.steps b{display:block}
+.ctl{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:6px 10px;align-items:center;margin-bottom:6px}
+.ctl label{font-weight:700;font-size:13.5px}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--deep);height:28px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;font-weight:700;border:0;background:#fff;padding:8px 12px;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.kpis div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.kpis span{display:block;font-size:12px;color:var(--mut)}
+.kpis b{font-size:18px;font-variant-numeric:tabular-nums}
+.kpis .warn{background:#fff3bf}
+.chart{position:relative;height:190px;border:1px solid var(--line);border-radius:10px;margin:6px 0 4px;background:#fff}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btn{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:12.5px;color:var(--mut)}
+.foot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);flex:none;font-size:13.5px}
+.foot b{color:var(--deep)}
+.strip{flex:none;display:flex;gap:10px;overflow-x:auto;padding:0 max(2vw,14px) 12px}
+.les{flex:none;display:flex;gap:10px;align-items:center;min-width:230px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px}
+.les.on{border-color:var(--acc);background:#fff5f3}
+.les .no{width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font-weight:800;display:grid;place-items:center;font-size:13px;flex:none}
+.les.soon{opacity:.6}
+.les b{display:block;font-size:14px}
+.les span{font-size:12.5px;color:var(--mut)}
+.chap{flex:none;align-self:center;background:var(--acc);color:#fff;font-weight:800;border-radius:8px;padding:8px 12px;font-size:13px;text-transform:uppercase;white-space:nowrap}
+@media(max-width:900px){body{display:block}.app{grid-template-columns:minmax(0,1fr)}.stage{height:58vh}.panel{min-height:70vh}header .sub{display:none}}
+@media(max-width:520px){.ctl{grid-template-columns:minmax(0,1fr) 84px}.ctl input{grid-column:1/-1;grid-row:2}.row2{grid-template-columns:minmax(0,1fr)}.lbl{font-size:10px}.legend{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="none" stroke="#0a4596" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="#e8452c"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="#0a4596" stroke-width="2"/></svg></div>
+<div><h1>Động cơ PMSM và điều khiển FOC</h1><div class="sub">Bài học tương tác · Xe điện · ThS. Trương Quốc Khánh, LHU</div></div>
+<div class="sp"><a class="back" href="./#mon-148139">← Web môn học</a></div>
+</header>
+
+<div class="app">
+<div class="stage" id="stage">
+<div class="legend"><span><i style="background:var(--pa)"></i>Pha A</span><span><i style="background:var(--pb)"></i>Pha B</span><span><i style="background:var(--pc)"></i>Pha C</span><span><i style="background:var(--n)"></i>Nam châm N</span><span><i style="background:var(--s)"></i>Nam châm S</span><span><i style="background:var(--acc)"></i>Vector dòng is</span><span><i style="background:#0b56b3"></i>Trục d rotor</span></div>
+<div class="readout" id="ro"></div>
+<div id="labels"></div>
+<div class="hint">Kéo để xoay · Cuộn để phóng to · Hình quay chậm 50 lần</div>
+<div class="tools"><button type="button" id="zin" aria-label="Phóng to">+</button><button type="button" id="zout" aria-label="Thu nhỏ">−</button><button type="button" id="lb" aria-label="Bật tắt nhãn">Aa</button><button type="button" id="home" aria-label="Góc nhìn ban đầu">⌂</button></div>
+</div>
+
+<div class="panel">
+<div class="tabs" role="tablist">
+<button role="tab" id="t-ov" data-t="ov" aria-selected="true">Tổng quan</button>
+<button role="tab" id="t-pa" data-t="pa" aria-selected="false">Chi tiết chính</button>
+<button role="tab" id="t-st" data-t="st" aria-selected="false">Các bước</button>
+<button role="tab" id="t-ct" data-t="ct" aria-selected="false">Điều khiển</button>
+</div>
+<div class="body" id="body">
+
+<section data-p="ov">
+<h2>Động cơ nam châm vĩnh cửu: từ trường đuổi theo rotor</h2>
+<p>Hầu hết ô tô điện hiện nay dùng động cơ đồng bộ nam châm vĩnh cửu (PMSM). Rotor gắn nam châm; stator có ba cuộn dây A, B, C lệch nhau 120°. Khi cho dòng xoay chiều ba pha chạy qua, ba cuộn dây tạo ra một từ trường quay. Nam châm trên rotor bị từ trường này kéo theo, nên rotor quay <b>đồng bộ</b> với nó.</p>
+<p>Mô-men lớn nhất khi vector dòng điện stator <b>vuông góc</b> với trục từ thông của nam châm (trục d). Bộ điều khiển định hướng từ trường (Field Oriented Control, FOC) đo góc rotor liên tục và đặt vector dòng đúng chỗ đó, giống như người đạp xe luôn đạp ở góc bàn đạp hiệu quả nhất.</p>
+<h3>Chuỗi điều khiển FOC</h3>
+<div class="fig"><svg viewBox="0 0 640 210" role="img" aria-label="Sơ đồ khối FOC">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0d1b2e"/></marker></defs>
+<g font-family="Be Vietnam Pro,sans-serif" font-size="12" font-weight="700" text-anchor="middle">
+<rect x="6" y="24" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="46" y="44">Mô-men</text><text x="46" y="59">đặt T*</text>
+<rect x="112" y="24" width="86" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="155" y="44">MTPA /</text><text x="155" y="59">id*, iq*</text>
+<rect x="224" y="24" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="264" y="44">PI dòng</text><text x="264" y="59">d, q</text>
+<rect x="330" y="24" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="370" y="44">Park</text><text x="370" y="59">ngược</text>
+<rect x="436" y="24" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="476" y="51">SVPWM</text>
+<rect x="542" y="24" width="90" height="44" rx="8" fill="#fff1ed" stroke="#e8452c"/><text x="587" y="44">Inverter</text><text x="587" y="59">6 khóa</text>
+<rect x="542" y="140" width="90" height="44" rx="8" fill="#fff" stroke="#0d1b2e"/><text x="587" y="160">Động cơ</text><text x="587" y="175">PMSM</text>
+<rect x="330" y="140" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="370" y="160">Clarke</text><text x="370" y="175">+ Park</text>
+<rect x="436" y="140" width="80" height="44" rx="8" fill="#e9f1fc" stroke="#0a4596"/><text x="476" y="160">Đo dòng</text><text x="476" y="175">ia, ib, ic</text>
+<rect x="224" y="140" width="80" height="44" rx="8" fill="#fff" stroke="#0d1b2e"/><text x="264" y="160">Resolver</text><text x="264" y="175">góc θe</text>
+</g>
+<g stroke="#0d1b2e" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+<path d="M86 46H110"/><path d="M198 46H222"/><path d="M304 46H328"/><path d="M410 46H434"/><path d="M516 46H540"/><path d="M587 68V138"/><path d="M542 162H518"/><path d="M436 162H412"/><path d="M370 140V96H264V70"/><path d="M304 162H330" /><path d="M264 140V112H370V70"/>
+</g>
+<g font-family="Be Vietnam Pro,sans-serif" font-size="11" fill="#4a5a70"><text x="380" y="108">id, iq đo</text><text x="194" y="126">θe cho Park</text></g>
+</svg><div class="cap">Dòng ba pha đo được, cùng góc rotor θe, được đổi sang hai đại lượng một chiều id, iq. Bộ PI giữ chúng bằng giá trị đặt; Park ngược và SVPWM tạo lệnh đóng cắt cho inverter.</div></div>
+<h3>Ba công thức cốt lõi</h3>
+<div class="f">Te = 1,5 · p · [ ψf · iq + (Ld − Lq) · id · iq ]</div>
+<div class="f">ωe = p · ωm &nbsp;&nbsp;·&nbsp;&nbsp; fe = p · n / 60</div>
+<div class="f">(Ld·id + ψf)² + (Lq·iq)² ≤ (Vdc / √3 / ωe)²</div>
+<p>Số hạng thứ nhất là mô-men do nam châm. Số hạng thứ hai là mô-men từ trở: với nam châm chìm (IPMSM), Ld &lt; Lq, nên cho id âm sẽ được thêm mô-men. Bất đẳng thức cuối là giới hạn điện áp: tốc độ càng cao, vòng elip cho phép càng nhỏ, buộc phải đẩy id âm hơn (suy giảm từ trường).</p>
+<h3>Thông số động cơ dùng trong bài</h3>
+<table><thead><tr><th>Thông số</th><th>Ký hiệu</th><th class="n">Giá trị</th></tr></thead><tbody id="ptab"></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu giả định, cỡ động cơ xe điện hạng C (khoảng 100 kW), dùng để học nguyên lý; không phải thông số của một xe cụ thể.</p>
+</section>
+
+<section data-p="pa" hidden>
+<h2>Chi tiết chính</h2>
+<p class="note">Bấm vào một chi tiết để làm nổi bật trên mô hình.</p>
+<ul class="parts" id="parts"></ul>
+</section>
+
+<section data-p="st" hidden>
+<h2>Các bước</h2>
+<p class="note">Bấm từng bước: mô hình và số liệu chuyển sang đúng tình huống đó.</p>
+<ol class="steps" id="steps"></ol>
+</section>
+
+<section data-p="ct" hidden>
+<h2>Điều khiển</h2>
+<div class="ctl"><label for="sp">Tốc độ</label><input id="sp" type="range" min="0" max="14000" step="100" value="2000"><output id="spo"></output></div>
+<div class="ctl"><label for="tq">Mô-men đặt</label><input id="tq" type="range" min="-200" max="260" step="5" value="150"><output id="tqo"></output></div>
+<div class="ctl"><label for="vd">Điện áp pin</label><input id="vd" type="range" min="250" max="450" step="10" value="350"><output id="vdo"></output></div>
+<div class="ctl"><label>Chiến lược id</label><div class="seg" role="group" aria-label="Chiến lược id"><button type="button" id="m-mtpa" data-m="mtpa" aria-pressed="true">MTPA</button><button type="button" id="m-id0" data-m="id0" aria-pressed="false">id = 0</button></div><span></span></div>
+<div style="display:flex;gap:8px;align-items:center;margin:6px 0 2px"><button type="button" class="btn" id="auto">Tự chạy</button><span class="note">Tăng tốc hết ga lên 12 000 vòng/phút, chạy đều, rồi phanh tái sinh.</span></div>
+<div class="kpis" id="kpis"></div>
+<h3>Đặc tính mô-men – tốc độ</h3>
+<div class="chart"><canvas id="cTS"></canvas></div>
+<p class="note">Đường đậm: mô-men lớn nhất ở từng tốc độ. Bên trái tốc độ cơ sở là vùng mô-men không đổi (giới hạn dòng), bên phải là vùng suy giảm từ trường (giới hạn áp). Chấm đỏ: điểm làm việc.</p>
+<div class="row2">
+<div><h3>Mặt phẳng dòng d–q</h3><div class="chart"><canvas id="cDQ"></canvas></div></div>
+<div><h3>Dòng ba pha</h3><div class="chart"><canvas id="cAB"></canvas></div></div>
+</div>
+<p class="note">Trái: vòng tròn giới hạn dòng (xám), elip giới hạn áp ở tốc độ hiện tại (xanh), đường MTPA (tím), đường mô-men không đổi (cam) và điểm làm việc. Phải: dòng ia, ib, ic trong hai chu kỳ điện; vạch dọc là thời điểm hiện tại.</p>
+</section>
+
+</div>
+<div class="foot"><b>Xe điện</b> › Bài 1/4: Động cơ PMSM và FOC<span style="margin-left:auto" class="note">Số liệu giả định</span></div>
+</div>
+</div>
+
+<div class="strip">
+<div class="chap">Xe điện</div>
+<div class="les on"><div class="no">1</div><div><b>Động cơ PMSM và FOC</b><span>8 chi tiết · đang xem</span></div></div>
+<div class="les soon"><div class="no">2</div><div><b>Inverter và SVPWM</b><span>Sắp có</span></div></div>
+<div class="les soon"><div class="no">3</div><div><b>Pin lithium-ion và BMS</b><span>Sắp có</span></div></div>
+<div class="les soon"><div class="no">4</div><div><b>Phanh tái sinh</b><span>Sắp có</span></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---------- Mô hình điện ----------
+const P={p:4,psi:0.065,Ld:0.12e-3,Lq:0.30e-3,Rs:0.012,Imax:450};
+const SQ3=Math.sqrt(3),TAU=Math.PI*2;
+const S={n:2000,T:150,Vdc:350,mode:"mtpa"};
+const torque=(id,iq)=>1.5*P.p*(P.psi*iq+(P.Ld-P.Lq)*id*iq);
+const lam=(id,iq)=>Math.hypot(P.Ld*id+P.psi,P.Lq*iq);
+const mtpa=Is=>{if(Is<=0)return{id:0,iq:0};const dL=P.Lq-P.Ld;const id=(P.psi-Math.sqrt(P.psi*P.psi+8*dL*dL*Is*Is))/(4*dL);return{id,iq:Math.sqrt(Math.max(0,Is*Is-id*id))}};
+const basePt=(T,mode)=>{if(T<=0)return{id:0,iq:0};if(mode==="id0")return{id:0,iq:T/(1.5*P.p*P.psi)};let lo=0,hi=P.Imax*2;for(let k=0;k<50;k++){const m=(lo+hi)/2,q=mtpa(m);if(torque(q.id,q.iq)<T)lo=m;else hi=m}return mtpa(hi)};
+const ptFor=(T,lamMax,mode)=>{
+ const b=basePt(T,mode);
+ if(Math.hypot(b.id,b.iq)>P.Imax+1e-6)return null;
+ if(lam(b.id,b.iq)<=lamMax)return{...b,fw:false};
+ for(let id=b.id;id>=-P.Imax;id-=0.5){const iq=T/(1.5*P.p*(P.psi+(P.Ld-P.Lq)*id));if(Math.hypot(id,iq)>P.Imax)return null;if(lam(id,iq)<=lamMax)return{id,iq,fw:true}}
+ return null};
+const solve=(Treq,n,mode,Vdc)=>{
+ const wm=n*TAU/60,we=P.p*wm,Vl=Vdc/SQ3,lamMax=we>0?Vl/we:Infinity;
+ const sg=Treq<0?-1:1;let T=Math.abs(Treq),pt=ptFor(T,lamMax,mode),lim=false;
+ if(!pt){lim=true;let lo=0,hi=T,best={id:0,iq:0,fw:false};
+  for(let k=0;k<40;k++){const m=(lo+hi)/2,q=ptFor(m,lamMax,mode);if(q){lo=m;best=q}else hi=m}
+  pt=best;T=lo;
+  if(!ptFor(0,lamMax,mode)){ // quá tốc độ: không giữ được ngay cả mô-men 0 trong giới hạn dòng
+   pt={id:-Math.min(P.Imax,(P.psi-lamMax)/P.Ld),iq:0,fw:true};T=0}}
+ const id=pt.id,iq=sg*pt.iq,Te=torque(id,iq);
+ return{id,iq,Is:Math.hypot(id,iq),Te,wm,we,fe:we/TAU,Vs:we*lam(id,iq),Vl,lamMax,fw:pt.fw,lim,Pm:Te*wm}};
+const envCache={};
+const envelope=(mode,Vdc)=>{const k=mode+Vdc;if(envCache[k])return envCache[k];const a=[];for(let n=0;n<=14000;n+=100)a.push([n,solve(1000,n,mode,Vdc).Te]);return envCache[k]=a};
+const baseSpeed=(mode,Vdc)=>{const e=envelope(mode,Vdc),T0=e[0][1];for(const[n,t]of e)if(t<T0*0.995)return n;return 14000};
+
+// ---------- 3D ----------
+const stage=document.getElementById("stage");
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.domElement.className="gl";
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
+const cam=new THREE.PerspectiveCamera(38,1,0.1,100);
+const HOME=new THREE.Vector3(3.6,2.4,5.2);cam.position.copy(HOME);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=3;ctl.maxDistance=14;ctl.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8c4d6,0.85));
+const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(4,6,5);scene.add(dl);
+const grid=new THREE.GridHelper(12,24,0xd5e1f1,0xe9f1fc);grid.position.y=-1.9;scene.add(grid);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:0.25,roughness:0.55},o));
+const L=1.3; // chiều dài lõi
+const groups={};
+const reg=(k,o)=>{(groups[k]=groups[k]||[]).push(o);return o};
+// Vỏ (cắt 1/4) và áo nước
+const housing=new THREE.Mesh(new THREE.CylinderGeometry(1.78,1.78,L+0.5,64,1,true,Math.PI*0.5,Math.PI*1.5),mat(0xc3ccd8,{side:THREE.DoubleSide,transparent:true,opacity:0.55}));
+housing.rotation.x=Math.PI/2;scene.add(reg("housing",housing));
+for(let i=-1;i<=1;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.05,10,64,Math.PI*1.5),mat(0x12b886,{roughness:0.4}));t.position.z=i*0.42;t.rotation.z=Math.PI*0.5;scene.add(reg("housing",t))}
+// Gông stator
+const ring=(ro,ri,len,col,seg=72)=>{const s=new THREE.Shape();s.absarc(0,0,ro,0,TAU,false);const h=new THREE.Path();h.absarc(0,0,ri,0,TAU,true);s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:false,curveSegments:seg});g.translate(0,0,-len/2);return new THREE.Mesh(g,mat(col))};
+scene.add(reg("stator",ring(1.62,1.38,L,0x8796a8)));
+// Răng và cuộn dây: 12 rãnh, dây quấn tập trung A B C lặp lại
+const PH=[0xe0a100,0x2f9e44,0xe03131];const coils=[];
+for(let k=0;k<12;k++){
+ const a=k*TAU/12;const tg=new THREE.Group();tg.rotation.z=a;
+ const tooth=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.2,L),mat(0x8796a8));tooth.position.x=1.21;tg.add(tooth);reg("stator",tooth);
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.42,L),mat(0x8796a8));shoe.position.x=1.06;tg.add(shoe);reg("stator",shoe);
+ const ph=k%3;const cm=mat(PH[ph],{metalness:0.6,roughness:0.35,emissive:new THREE.Color(PH[ph]),emissiveIntensity:0});
+ const coil=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.34,L+0.14),cm);coil.position.x=1.24;tg.add(coil);
+ // đầu cuộn dây (vòng ở hai đầu)
+ for(const z of[-1,1]){const e=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.045,8,20),cm);e.position.set(1.24,0,z*(L/2+0.07));tg.add(e)}
+ reg("coils",coil);coils.push({m:cm,ph});scene.add(tg)}
+// Rotor
+const rotor=new THREE.Group();scene.add(rotor);
+const core=ring(0.98,0.2,L,0x5c6b7d);rotor.add(core);reg("rotor",core);
+const mags=[];
+for(let k=0;k<8;k++){const a=k*TAU/8+TAU/16;const N=k%2===0;
+ const g=new THREE.Group();g.rotation.z=a;
+ for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.3,L*0.98),mat(N?0x6741d9:0x868e96,{metalness:0.3}));m.position.set(0.8,s*0.13,0);m.rotation.z=s*0.45;g.add(m);reg("mags",m)}
+ rotor.add(g);mags.push(g)}
+const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,L+1.9,32),mat(0xadb5bd,{metalness:0.8,roughness:0.25}));shaft.rotation.x=Math.PI/2;rotor.add(reg("shaft",shaft));
+// Ổ bi hai đầu (đứng yên)
+for(const z of[-1,1]){const b=ring(0.36,0.21,0.14,0x343a40);b.position.z=z*(L/2+0.42);scene.add(reg("shaft",b))}
+// Resolver ở đầu sau
+const resS=ring(0.42,0.3,0.12,0x0b56b3);resS.position.z=-(L/2+0.72);scene.add(reg("resolver",resS));
+const resR=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.1,5),mat(0x74c0fc));resR.rotation.x=Math.PI/2;resR.position.z=-(L/2+0.72);rotor.add(reg("resolver",resR));
+// Cáp ba pha tới inverter
+const box=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.42,0.9),mat(0xe8452c,{roughness:0.6}));box.position.set(0,2.15,0);scene.add(reg("inverter",box));
+for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.52,10),mat(PH[i]));c.position.set(-0.3+i*0.3,1.8,0);scene.add(reg("inverter",c))}
+// Vector dòng và trục d ở mặt trước
+const z0=L/2+0.2;
+const arrI=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,z0),1.5,0xe8452c,0.22,0.14);scene.add(arrI);
+const arrD=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,z0+0.01),1.1,0x0b56b3,0.18,0.12);scene.add(arrD);
+// nhãn
+const LB=[
+ {k:"housing",t:"Vỏ + áo nước",p:()=>new THREE.Vector3(-1.25,1.25,0.4)},
+ {k:"stator",t:"Stator",p:()=>new THREE.Vector3(1.05,1.05,L/2)},
+ {k:"coils",t:"Cuộn dây 3 pha",p:()=>new THREE.Vector3(1.24*Math.cos(TAU*7/12),1.24*Math.sin(TAU*7/12),L/2+0.25)},
+ {k:"rotor",t:"Rotor",p:()=>new THREE.Vector3(-0.45,-0.45,L/2)},
+ {k:"mags",t:"Nam châm",p:()=>mags[0].children[0].localToWorld(new THREE.Vector3(0,0,L/2))},
+ {k:"shaft",t:"Trục",p:()=>new THREE.Vector3(0,0,L/2+0.95)},
+ {k:"resolver",t:"Resolver",p:()=>new THREE.Vector3(0,0.45,-(L/2+0.72))},
+ {k:"inverter",t:"Tới inverter",p:()=>new THREE.Vector3(0,2.4,0)},
+];
+const lbWrap=document.getElementById("labels");
+LB.forEach(l=>{l.el=document.createElement("div");l.el.className="lbl";l.el.textContent=l.t;lbWrap.appendChild(l.el)});
+let showLb=true,hiKey=null;
+const setHi=k=>{hiKey=k;for(const[key,arr]of Object.entries(groups))for(const m of arr){const mt=m.material;if(!mt)continue;if(mt.userData.op===undefined){mt.userData.op=mt.opacity;mt.userData.tr=mt.transparent}
+ if(!k||key===k){mt.opacity=mt.userData.op;mt.transparent=mt.userData.tr}else{mt.transparent=true;mt.opacity=0.18}mt.needsUpdate=true}
+ LB.forEach(l=>l.el.classList.toggle("hi",l.k===k))};
+
+// ---------- Trạng thái và vẽ ----------
+let R=solve(S.T,S.n,S.mode,S.Vdc),thm=0,last=performance.now();
+const $=id=>document.getElementById(id);
+const fmt=(x,d=0)=>x.toLocaleString("vi-VN",{maximumFractionDigits:d,minimumFractionDigits:d});
+const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const roStage=new ResizeObserver(resize);roStage.observe(stage);
+const tmp=new THREE.Vector3();
+const loop=now=>{
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ thm+=R.wm*dt/50;rotor.rotation.z=thm;
+ const the=P.p*thm,beta=Math.atan2(R.iq,R.id);
+ for(const c of coils){const i=R.Is*Math.cos(the+beta-c.ph*TAU/3)/P.Imax;c.m.emissiveIntensity=Math.max(0,i)*0.9}
+ const ang=thm+beta/P.p;arrI.setDirection(new THREE.Vector3(Math.cos(ang),Math.sin(ang),0));arrI.setLength(0.4+1.2*Math.min(1,R.Is/P.Imax),0.22,0.14);arrI.visible=R.Is>1;
+ arrD.setDirection(new THREE.Vector3(Math.cos(thm),Math.sin(thm),0));
+ ctl.update();renderer.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight;
+ for(const l of LB){if(!showLb){l.el.style.display="none";continue}tmp.copy(l.p()).project(cam);const vis=tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;l.el.style.display=vis?"block":"none";l.el.style.left=((tmp.x+1)/2*w)+"px";l.el.style.top=((1-tmp.y)/2*h-6)+"px"}
+ if(document.querySelector('[data-p="ct"]:not([hidden])'))drawAB(the,beta);
+ requestAnimationFrame(loop)};
+
+// ---------- Biểu đồ ----------
+const cv=id=>{const c=$(id),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font="12px Be Vietnam Pro, sans-serif";return{x,W:r.width,H:r.height}};
+const drawTS=()=>{const{x,W,H}=cv("cTS");if(W<10)return;const m={l:44,r:12,t:12,b:28},pw=W-m.l-m.r,ph=H-m.t-m.b;const X=n=>m.l+n/14000*pw,Y=t=>m.t+(1-(t+200)/460)*ph;
+ x.strokeStyle="#e9f1fc";x.fillStyle="#4a5a70";x.lineWidth=1;
+ for(const t of[-200,-100,0,100,200]){x.beginPath();x.moveTo(m.l,Y(t));x.lineTo(W-m.r,Y(t));x.stroke();x.fillText(t,4,Y(t)+4)}
+ const st=W<420?4000:2000;for(let n=0;n<=14000;n+=st){x.fillText(fmt(n/1000)+"k",X(n)-8,H-8)}
+ x.fillText("Nm",4,m.t+2);x.textAlign="right";x.fillText("vòng/phút",W-m.r,H-8);x.textAlign="left";
+ const e=envelope(S.mode,S.Vdc);x.fillStyle="#0b56b31a";x.beginPath();x.moveTo(X(0),Y(0));e.forEach(([n,t])=>x.lineTo(X(n),Y(t)));e.slice().reverse().forEach(([n,t])=>x.lineTo(X(n),Y(-t)));x.closePath();x.fill();
+ x.strokeStyle="#0a4596";x.lineWidth=2.4;for(const s of[1,-1]){x.beginPath();e.forEach(([n,t],i)=>i?x.lineTo(X(n),Y(s*t)):x.moveTo(X(n),Y(s*t)));x.stroke()}
+ const nb=baseSpeed(S.mode,S.Vdc);x.setLineDash([4,4]);x.strokeStyle="#4a5a70";x.lineWidth=1;x.beginPath();x.moveTo(X(nb),m.t);x.lineTo(X(nb),H-m.b);x.stroke();x.setLineDash([]);
+ x.fillStyle="#4a5a70";x.fillText("tốc độ cơ sở "+fmt(nb)+" v/ph",Math.min(X(nb)+4,W-150),m.t+12);
+ x.fillStyle="#e8452c";x.beginPath();x.arc(X(S.n),Y(R.Te),6,0,TAU);x.fill()};
+const drawDQ=()=>{const{x,W,H}=cv("cDQ");if(W<10)return;const sc=Math.min(W,H)/2/560,cx=W*0.62,cy=H/2;const X=id=>cx+id*sc,Y=iq=>cy-iq*sc;
+ x.strokeStyle="#d5e1f1";x.beginPath();x.moveTo(0,cy);x.lineTo(W,cy);x.moveTo(cx,0);x.lineTo(cx,H);x.stroke();
+ x.fillStyle="#4a5a70";x.fillText("id",W-14,cy-4);x.fillText("iq",cx+4,11);
+ x.strokeStyle="#adb5bd";x.lineWidth=1.5;x.beginPath();x.arc(cx,cy,P.Imax*sc,0,TAU);x.stroke();
+ if(isFinite(R.lamMax)){x.strokeStyle="#0b56b3";x.beginPath();for(let k=0;k<=120;k++){const t=k/120*TAU,id=(R.lamMax*Math.cos(t)-P.psi)/P.Ld,iq=R.lamMax*Math.sin(t)/P.Lq;k?x.lineTo(X(id),Y(iq)):x.moveTo(X(id),Y(iq))}x.stroke()}
+ x.strokeStyle="#6741d9";x.lineWidth=1.5;for(const s of[1,-1]){x.beginPath();for(let I=0;I<=P.Imax;I+=10){const q=mtpa(I);I?x.lineTo(X(q.id),Y(s*q.iq)):x.moveTo(X(q.id),Y(s*q.iq))}x.stroke()}
+ if(Math.abs(R.Te)>1){x.strokeStyle="#f08c00";x.beginPath();let f=1;for(let id=-560;id<=200;id+=5){const iq=R.Te/(1.5*P.p*(P.psi+(P.Ld-P.Lq)*id));if(Math.abs(iq)>560){f=1;continue}f?x.moveTo(X(id),Y(iq)):x.lineTo(X(id),Y(iq));f=0}x.stroke()}
+ x.strokeStyle="#e8452c";x.lineWidth=2;x.beginPath();x.moveTo(cx,cy);x.lineTo(X(R.id),Y(R.iq));x.stroke();x.fillStyle="#e8452c";x.beginPath();x.arc(X(R.id),Y(R.iq),5,0,TAU);x.fill()};
+const drawAB=(the,beta)=>{const{x,W,H}=cv("cAB");if(W<10)return;const m=10,cy=H/2,amp=(H/2-m)/P.Imax;
+ x.strokeStyle="#e9f1fc";x.beginPath();x.moveTo(0,cy);x.lineTo(W,cy);x.stroke();
+ const cols=["#e0a100","#2f9e44","#e03131"];
+ for(let k=0;k<3;k++){x.strokeStyle=cols[k];x.lineWidth=2;x.beginPath();for(let i=0;i<=W;i+=2){const t=i/W*2*TAU;const v=R.Is*Math.cos(t+beta-k*TAU/3);i?x.lineTo(i,cy-v*amp):x.moveTo(i,cy-v*amp)}x.stroke()}
+ const ph=((the%TAU)+TAU)%TAU;const xx=ph/(2*TAU)*W;x.strokeStyle="#0d1b2e";x.lineWidth=1;x.beginPath();x.moveTo(xx,4);x.lineTo(xx,H-4);x.stroke();
+ x.fillStyle="#4a5a70";x.fillText("đỉnh "+fmt(R.Is)+" A",6,14)};
+
+// ---------- Cập nhật giao diện ----------
+const ptab=[["Số đôi cực","p",P.p],["Từ thông nam châm","ψf",P.psi+" Wb"],["Điện cảm trục d","Ld",(P.Ld*1e3).toFixed(2)+" mH"],["Điện cảm trục q","Lq",(P.Lq*1e3).toFixed(2)+" mH"],["Điện trở pha","Rs",P.Rs+" Ω"],["Dòng giới hạn (đỉnh)","Imax",P.Imax+" A"],["Điện áp pin","Vdc","350 V (chỉnh được)"],["Mô-men lớn nhất","Tmax",fmt(envelope("mtpa",350)[0][1])+" Nm"],["Tốc độ cơ sở","nb",fmt(baseSpeed("mtpa",350))+" vòng/phút"]];
+$("ptab").innerHTML=ptab.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("");
+const update=()=>{
+ R=solve(S.T,S.n,S.mode,S.Vdc);
+ $("sp").value=S.n;$("tq").value=S.T;$("vd").value=S.Vdc;
+ $("spo").textContent=fmt(S.n)+" v/ph";$("tqo").textContent=fmt(S.T)+" Nm";$("vdo").textContent=S.Vdc+" V";
+ for(const b of document.querySelectorAll(".seg button"))b.setAttribute("aria-pressed",b.dataset.m===S.mode);
+ const vung=R.Te<-1?"Hãm tái sinh":R.fw?"Suy giảm từ trường":"Mô-men không đổi";
+ $("kpis").innerHTML=[["id",fmt(R.id)+" A"],["iq",fmt(R.iq)+" A"],["Biên độ dòng",fmt(R.Is)+" A"],["Mô-men thực",fmt(R.Te)+" Nm",R.lim],["Công suất cơ",fmt(R.Pm/1000,1)+" kW"],["Tần số điện",fmt(R.fe)+" Hz"],["Điện áp cần / có",fmt(R.Vs)+" / "+fmt(R.Vl)+" V"],["Vùng làm việc",vung]].map(k=>`<div class="${k[2]?"warn":""}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")+(R.lim?`<div class="warn" style="grid-column:1/-1"><span>Không đạt mô-men đặt</span><b style="font-size:14px">Bị giới hạn dòng hoặc điện áp ở tốc độ này</b></div>`:"");
+ $("ro").innerHTML=`<b>${fmt(S.n)}</b> v/ph · <b>${fmt(R.Te)}</b> Nm<br>id ${fmt(R.id)} A · iq ${fmt(R.iq)} A<br>${vung}`;
+ if(!document.querySelector('[data-p="ct"]').hidden){drawTS();drawDQ()}};
+
+// Tabs
+const show=t=>{for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.t===t);for(const s of document.querySelectorAll("#body section"))s.hidden=s.dataset.p!==t;$("body").scrollTop=0;if(t!=="pa")setHi(null);if(t==="ct")requestAnimationFrame(()=>{drawTS();drawDQ()})};
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.t)});
+
+// Chi tiết
+const PARTS=[
+ ["stator","Stator","Lõi thép kỹ thuật điện ghép từ các lá mỏng cách điện để giảm dòng xoáy. Mô hình có 12 răng; xe thật thường có 48 rãnh với dây quấn phân bố hoặc dây quấn dạng thanh (hairpin)."],
+ ["coils","Cuộn dây ba pha","Ba nhóm cuộn A, B, C lệch nhau 120° điện. Dòng xoay chiều ba pha trong chúng tạo từ trường quay. Trên mô hình, cuộn sáng lên khi dòng trong pha đó dương và lớn."],
+ ["rotor","Lõi rotor","Lõi thép lá, quay trên trục. Có các rãnh chứa nam châm và các khe chắn từ để dẫn từ thông theo ý muốn."],
+ ["mags","Nam châm vĩnh cửu","Nam châm NdFeB đặt chìm hình chữ V, 8 cực (4 đôi cực), N và S xen kẽ. Đặt chìm làm Ld < Lq, tạo thêm mô-men từ trở và giữ nam châm chắc ở tốc độ cao."],
+ ["shaft","Trục và ổ bi","Truyền mô-men ra hộp giảm tốc một cấp rồi tới vi sai. Hai ổ bi đỡ trục ở hai đầu vỏ."],
+ ["resolver","Resolver","Cảm biến góc kiểu biến áp quay, gắn ở đầu sau trục. Cho góc rotor θ chính xác, chịu nhiệt và rung tốt; FOC cần góc này ở mỗi chu kỳ PWM."],
+ ["housing","Vỏ và áo nước","Vỏ nhôm có đường nước làm mát (màu xanh ngọc) bao quanh stator, mang nhiệt từ cuộn dây ra két làm mát. Mô hình cắt bỏ 1/4 vỏ để thấy bên trong."],
+ ["inverter","Inverter","Biến điện một chiều của pin thành ba pha xoay chiều có tần số và biên độ thay đổi, bằng 6 khóa IGBT hoặc SiC MOSFET đóng cắt khoảng 10 kHz. Bài 2 sẽ đi vào chi tiết."]];
+$("parts").innerHTML=PARTS.map(p=>`<li data-k="${p[0]}" tabindex="0"><b>${p[1]}</b>${p[2]}</li>`).join("");
+$("parts").addEventListener("click",e=>{const li=e.target.closest("li");if(!li)return;const on=!li.classList.contains("on");for(const x of $("parts").children)x.classList.remove("on");if(on)li.classList.add("on");setHi(on?li.dataset.k:null)});
+
+// Các bước
+const STEPS=[
+ ["Đứng yên, chưa có dòng","Rotor đứng yên, không có dòng trong cuộn dây. Nam châm vẫn tạo từ thông ψf, nhưng chưa có lực nào kéo rotor.",{n:0,T:0,mode:"mtpa"},"mags"],
+ ["Dòng ba pha tạo từ trường quay","Cấp ba dòng hình sin lệch nhau 120°. Tổng của chúng là một vector dòng (mũi tên đỏ) có độ lớn không đổi và quay đều. Cuộn sáng là pha đang có dòng dương lớn.",{n:600,T:80,mode:"id0"},"coils"],
+ ["Rotor bị kéo theo, quay đồng bộ","Vector dòng luôn đi trước trục d của rotor (mũi tên xanh) một góc 90° điện, nên mô-men lớn nhất cho mỗi ampe khi id = 0. Rotor quay đúng tốc độ của từ trường: tần số điện fe = p·n/60.",{n:1500,T:150,mode:"id0"},"rotor"],
+ ["Resolver đo góc rotor","Muốn đặt vector dòng đúng 90° trước trục d thì phải biết trục d đang ở đâu. Resolver báo góc θ liên tục; bộ điều khiển tính θe = p·θ.",{n:1500,T:150,mode:"id0"},"resolver"],
+ ["Clarke và Park: xoay chiều thành một chiều","Ba dòng ia, ib, ic đổi sang hệ α–β đứng yên (Clarke), rồi xoay theo góc θe sang hệ d–q gắn với rotor (Park). Trong hệ quay này id, iq là hai số gần như không đổi, nên bộ PI điều khiển chúng dễ như điều khiển động cơ một chiều. Xem tab Điều khiển: dòng ba pha dao động nhưng chấm id, iq đứng yên.",{n:3000,T:150,mode:"mtpa"},null],
+ ["MTPA: thêm id âm để lấy mô-men từ trở","Với nam châm chìm (Ld < Lq), cho id âm làm số hạng (Ld − Lq)·id·iq dương. Cùng một biên độ dòng, MTPA cho khoảng 247 Nm, so với 175 Nm khi giữ id = 0, cùng dòng đỉnh 450 A. So sánh hai chiến lược bằng nút MTPA / id = 0.",{n:2000,T:240,mode:"mtpa"},null],
+ ["Vượt tốc độ cơ sở: suy giảm từ trường","Sức phản điện động tăng theo tốc độ; khoảng trên 4 000 vòng/phút, điện áp pin không đủ đẩy dòng vào. Bộ điều khiển đẩy id âm hơn để triệt bớt từ thông nam châm, giữ điện áp trong giới hạn. Đổi lại mô-men giảm, công suất gần như không đổi.",{n:9000,T:250,mode:"mtpa"},null],
+ ["Phanh tái sinh","Khi nhả ga hoặc đạp phanh, bộ điều khiển đặt iq âm: mô-men ngược chiều quay, động cơ thành máy phát, năng lượng qua inverter nạp ngược về pin.",{n:6000,T:-120,mode:"mtpa"},null]];
+$("steps").innerHTML=STEPS.map((s,i)=>`<li data-i="${i}" tabindex="0"><b>${s[0]}</b>${s[1]}</li>`).join("");
+const goStep=i=>{stopAuto();for(const li of $("steps").children)li.classList.toggle("on",+li.dataset.i===i);Object.assign(S,STEPS[i][2]);setHi(STEPS[i][3]);update()};
+$("steps").addEventListener("click",e=>{const li=e.target.closest("li");if(li)goStep(+li.dataset.i)});
+
+// Điều khiển
+$("sp").addEventListener("input",e=>{stopAuto();S.n=+e.target.value;update()});
+$("tq").addEventListener("input",e=>{stopAuto();S.T=+e.target.value;update()});
+$("vd").addEventListener("input",e=>{stopAuto();S.Vdc=+e.target.value;update()});
+document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;update()});
+let autoT=null,at0=0;
+const stopAuto=()=>{if(autoT){clearInterval(autoT);autoT=null;$("auto").classList.remove("on");$("auto").textContent="Tự chạy"}};
+$("auto").addEventListener("click",()=>{if(autoT){stopAuto();return}at0=performance.now();$("auto").classList.add("on");$("auto").textContent="Dừng";
+ autoT=setInterval(()=>{const t=(performance.now()-at0)/1000%22;
+  if(t<10){S.T=260;S.n=Math.round(t/10*12000/100)*100}else if(t<14){S.T=40;S.n=12000}else if(t<21){S.T=-150;S.n=Math.round((1-(t-14)/7)*12000/100)*100}else{S.T=0;S.n=0}
+  update()},120)});
+
+// Công cụ 3D
+$("zin").onclick=()=>{cam.position.lerp(ctl.target,0.2)};
+$("zout").onclick=()=>{cam.position.sub(ctl.target).multiplyScalar(1.25).add(ctl.target)};
+$("home").onclick=()=>{cam.position.copy(HOME);ctl.target.set(0,0,0)};
+$("lb").onclick=()=>{showLb=!showLb};
+const roCh=new ResizeObserver(()=>{if(!document.querySelector('[data-p="ct"]').hidden){drawTS();drawDQ()}});roCh.observe($("cTS"));
+
+resize();update();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
