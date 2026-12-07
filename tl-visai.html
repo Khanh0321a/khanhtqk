@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vi sai</title>
+<meta name="description" content="Mô phỏng 3D tương tác bộ vi sai ô tô – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script>
+{
+// Số liệu giả định: tỉ số truyền lực chính 4,1; bánh xe 0,30 m; vết bánh 1,5 m; tải mỗi bánh 4 000 N
+const I0=4.1,ZR=41,ZP=10,ZS=16,ZH=10,RW=0.30,B=1.5,N=4000,MU=0.9,MUI=0.1;
+const rpm=w=>w*60/(2*Math.PI);
+const calc=S=>{
+ const v=S.v/3.6;let wL,wR,move=true;
+ if(S.mode==="kich"){wL=v/RW;wR=-v/RW}
+ else if(S.mode==="bang"){wL=2*v/RW;wR=0;move=false}
+ else if(S.dir==="thang"){wL=wR=v/RW}
+ else{const k=B/2/S.R,inL=S.dir==="trai";wL=v/RW*(inL?1-k:1+k);wR=v/RW*(inL?1+k:1-k)}
+ const wc=(wL+wR)/2,wp=wc*I0,ws=(wL-wR)/2*ZS/ZH;
+ const Tc=S.mode==="kich"?0:S.T*I0;let Th=Tc/2;const lim=(S.mode==="bang"?MUI:MU)*N*RW;const slip=Th>lim;if(slip)Th=lim;
+ return{wL,wR,wc,wp,ws,Tc,Th,slip,move,F:2*Th/RW};};
+let th={c:0,L:0,R:0,p:0,s:0};
+MP.lesson({
+ slug:"tl-visai",title:"Bộ vi sai",short:"Vi sai",
+ home:[3.6,2.6,5.4],target:[0,0.1,0.2],floor:-0.86,
+ hint:"Kéo để xoay · Cuộn để phóng to · Bánh răng quay chậm 8 lần",
+ legend:[["#c92a2a","Vành chậu và quả dứa"],["#868e96","Vỏ vi sai"],["#f59f00","Bánh răng hành tinh"],["#1c7ed6","Bánh răng bán trục"]],
+ state:{v:30,dir:"trai",R:10,mode:"tt",T:120},
+ overview:`<h2>Cho hai bánh xe quay khác tốc độ mà vẫn cùng được kéo</h2>
+<p>Khi xe vào cua, bánh phía ngoài đi một cung tròn dài hơn bánh phía trong trong cùng thời gian, nên phải quay nhanh hơn. Nếu hai bánh nối cứng bằng một trục, một bánh sẽ bị trượt lết trên mặt đường: mòn lốp, nặng lái, mất ổn định. Bộ vi sai nằm giữa hai bán trục để chia mô-men cho hai bánh nhưng vẫn cho chúng quay khác nhau.</p>
+<p>Mô-men từ trục các-đăng vào <b>bánh răng quả dứa</b>, quay <b>bánh răng vành chậu</b> gắn liền với <b>vỏ vi sai</b>. Trong vỏ có trục chữ thập mang các <b>bánh răng hành tinh</b>; chúng ăn khớp với hai <b>bánh răng bán trục</b> nối ra hai bánh xe.</p>
+<h3>Hai quan hệ cần nhớ</h3>
+<div class="f">n<sub>trái</sub> + n<sub>phải</sub> = 2 · n<sub>vỏ</sub></div>
+<div class="f">M<sub>trái</sub> = M<sub>phải</sub> = M<sub>vỏ</sub> / 2 (vi sai thường, bỏ qua ma sát)</div>
+<p>Khi đi thẳng, hai bánh cùng tốc độ, bánh răng hành tinh không tự quay mà chỉ quay theo vỏ như một khối. Khi vào cua, bánh răng hành tinh quay quanh trục chữ thập: bánh ngoài nhanh lên bao nhiêu thì bánh trong chậm đi bấy nhiêu.</p>
+<p>Mặt trái của việc chia đều mô-men: nếu một bánh nằm trên băng hoặc bùn, nó chỉ nhận được mô-men nhỏ trước khi trượt, và bánh còn lại cũng chỉ nhận đúng chừng ấy. Bánh trên băng quay tít gấp đôi, xe đứng yên. Đó là lý do có vi sai hạn chế trượt (bài sau).</p>
+<h3>Thông số dùng trong bài</h3>
+<table><tbody><tr><td>Tỉ số truyền lực chính (vành chậu ${ZR} răng / quả dứa ${ZP} răng)</td><td class="n">${MP.fmt(I0,1)}</td></tr><tr><td>Bán kính bánh xe</td><td class="n">${RW} m</td></tr><tr><td>Vết bánh xe</td><td class="n">${B} m</td></tr><tr><td>Tải trên mỗi bánh chủ động</td><td class="n">${MP.fmt(N)} N</td></tr><tr><td>Hệ số bám: đường khô / mặt băng</td><td class="n">${MU} / ${MUI}</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu giả định để học nguyên lý.</p>`,
+ parts:[
+  ["pin","Bánh răng quả dứa","Gắn đầu trục các-đăng, ăn khớp với vành chậu. Số răng ít nên giảm tốc và tăng mô-men; tỉ số vành chậu/quả dứa là tỉ số truyền lực chính."],
+  ["ring","Bánh răng vành chậu","Bánh răng côn lớn bắt bu-lông vào vỏ vi sai. Nhận mô-men từ quả dứa, quay vỏ vi sai quanh trục bán trục."],
+  ["case","Vỏ vi sai và trục chữ thập","Quay cùng vành chậu, mang trục chữ thập. Trục chữ thập là trục quay của các bánh răng hành tinh."],
+  ["spider","Bánh răng hành tinh","Hai (hoặc bốn) bánh răng côn nhỏ quay quanh trục chữ thập. Đi thẳng thì đứng yên so với vỏ; vào cua thì tự quay để bù chênh lệch tốc độ hai bánh."],
+  ["side","Bánh răng bán trục","Hai bánh răng côn ăn khớp với các bánh răng hành tinh, then hoa với hai bán trục."],
+  ["axle","Bán trục","Truyền mô-men từ bánh răng bán trục ra moay-ơ bánh xe."],
+  ["wheel","Bánh xe","Mỗi bánh có vạch đánh dấu để thấy nó quay nhanh hay chậm."],
+  ["shaft","Trục các-đăng","Đưa mô-men từ hộp số ra cầu sau (dẫn động cầu sau)."]],
+ steps:[
+  ["Đi thẳng","Hai bánh cùng tốc độ. Bánh răng hành tinh không quay quanh trục chữ thập; toàn bộ vỏ, hành tinh và hai bánh răng bán trục quay như một khối.",{mode:"tt",dir:"thang",v:30},"spider"],
+  ["Rẽ trái, bán kính 10 m","Bánh phải (ngoài) quay nhanh hơn, bánh trái (trong) chậm hơn đúng bằng nhau. Bánh răng hành tinh bắt đầu quay quanh trục chữ thập.",{mode:"tt",dir:"trai",R:10,v:30},"spider"],
+  ["Rẽ gắt, bán kính 5 m","Chênh lệch tốc độ hai bánh tăng lên khoảng 35 %. Tổng tốc độ hai bánh vẫn bằng hai lần tốc độ vỏ vi sai.",{mode:"tt",dir:"trai",R:5,v:20},"side"],
+  ["Truyền lực chính","Quả dứa quay nhanh gấp 4,1 lần vành chậu: tốc độ giảm 4,1 lần, mô-men tăng 4,1 lần trước khi chia ra hai bánh.",{mode:"tt",dir:"thang",v:40},"ring"],
+  ["Mô-men chia đều","Dù hai bánh quay khác nhau, mỗi bán trục nhận một nửa mô-men của vỏ vi sai. Xem tab Điều khiển: mô-men hai bán trục luôn bằng nhau.",{mode:"tt",dir:"phai",R:8,v:25,T:150},"axle"],
+  ["Một bánh trên băng","Bánh trái trên băng chỉ chịu được khoảng 120 Nm trước khi trượt, nên bánh phải cũng chỉ nhận 120 Nm. Bánh trái quay tít gấp đôi, bánh phải đứng yên, xe không đi được.",{mode:"bang",v:20,T:150},"wheel"],
+  ["Kích một bên, giữ vỏ đứng yên","Trên bàn thí nghiệm: giữ vỏ vi sai (đạp phanh tay và để số), quay một bánh tiến thì bánh kia quay lùi cùng tốc độ. Đây là cách kiểm tra nhanh vi sai thường.",{mode:"kich",v:10},"spider"]],
+ controls:[
+  {key:"mode",label:"Tình huống",type:"seg",options:[["tt","Chạy trên đường"],["bang","Bánh trái trên băng"],["kich","Giữ vỏ, quay bánh"]]},
+  {key:"dir",label:"Hướng",type:"seg",options:[["trai","Rẽ trái"],["thang","Đi thẳng"],["phai","Rẽ phải"]]},
+  {key:"R",label:"Bán kính quay vòng",type:"range",min:4,max:60,step:1,unit:"m"},
+  {key:"v",label:"Tốc độ xe",type:"range",min:0,max:60,step:1,unit:"km/h"},
+  {key:"T",label:"Mô-men vào quả dứa",type:"range",min:0,max:250,step:5,unit:"Nm"}],
+ chartNote:"Hình trên: xe nhìn từ trên xuống, hai vết bánh trong và ngoài khi quay vòng. Hình dưới: tốc độ bánh trong và bánh ngoài (so với tốc độ vỏ vi sai) theo bán kính quay vòng; chấm là trạng thái hiện tại.",
+ charts:[
+  {title:"Quỹ đạo hai bánh khi quay vòng",h:200,draw:(x,W,H,S,R)=>{
+   const cx=W*0.18,cy=H*0.9,turning=S.mode==="tt"&&S.dir!=="thang";
+   const Rm=turning?S.R:60,sc=Math.min((W*0.75)/(Rm+B),(H*0.8)/(Rm+B));
+   x.lineWidth=3;
+   if(turning){for(const[rr,c,t]of[[Rm-B/2,"#1c7ed6","trong"],[Rm+B/2,"#e8452c","ngoài"]]){x.strokeStyle=c;x.beginPath();x.arc(cx,cy,rr*sc,-Math.PI/2,0);x.stroke();x.fillStyle=c;x.fillText(`Bánh ${t}: ${MP.fmt(rr*Math.PI/2,1)} m`,cx+rr*sc*0.72+6,cy-rr*sc*0.72)}
+    x.fillStyle="#4a5a70";x.fillText("Tâm quay vòng",cx-30,cy+14);x.beginPath();x.arc(cx,cy,4,0,MP.TAU);x.fill();
+    x.fillText("Một phần tư vòng cua, bán kính "+S.R+" m",10,16)}
+   else{x.strokeStyle="#1c7ed6";x.beginPath();x.moveTo(W*0.3,H-10);x.lineTo(W*0.3,20);x.stroke();x.strokeStyle="#e8452c";x.beginPath();x.moveTo(W*0.3+30,H-10);x.lineTo(W*0.3+30,20);x.stroke();x.fillStyle="#4a5a70";x.fillText(S.mode==="tt"?"Đi thẳng: hai vết bánh dài bằng nhau":"Xe không chuyển động trên đường",W*0.3+46,H/2)}}},
+  {title:"Tốc độ hai bánh theo bán kính quay vòng",h:170,draw:(x,W,H,S,R)=>{
+   const m={l:40,r:12,t:12,b:24},X=r=>m.l+(r-4)/56*(W-m.l-m.r),Y=f=>H-m.b-(f-0.7)/0.6*(H-m.t-m.b);
+   x.strokeStyle="#e9f1fc";x.fillStyle="#4a5a70";for(const f of[0.7,0.85,1,1.15,1.3]){x.beginPath();x.moveTo(m.l,Y(f));x.lineTo(W-m.r,Y(f));x.stroke();x.fillText(MP.fmt(f*100)+"%",2,Y(f)+4)}
+   for(const r of[5,10,20,30,40,50,60])x.fillText(r+" m",X(r)-10,H-6);
+   for(const[s,c]of[[1,"#e8452c"],[-1,"#1c7ed6"]]){x.strokeStyle=c;x.lineWidth=2.2;x.beginPath();for(let r=4;r<=60;r+=0.5){const y=Y(1+s*B/2/r);r>4?x.lineTo(X(r),y):x.moveTo(X(r),y)}x.stroke()}
+   x.fillStyle="#e8452c";x.fillText("Bánh ngoài",X(5)+6,Y(1.25));x.fillStyle="#1c7ed6";x.fillText("Bánh trong",X(5)+6,Y(0.78));
+   if(S.mode==="tt"&&S.dir!=="thang"){for(const s of[1,-1]){x.fillStyle=s>0?"#e8452c":"#1c7ed6";x.beginPath();x.arc(X(S.R),Y(1+s*B/2/S.R),5,0,MP.TAU);x.fill()}}}}],
+ compute:S=>{const c=calc(S);
+  return{kpis:[["Tốc độ xe",c.move?MP.fmt(S.v)+" km/h":"0 km/h (đứng yên)",!c.move],["Bánh trái",MP.fmt(rpm(c.wL))+" v/ph"],["Bánh phải",MP.fmt(rpm(c.wR))+" v/ph"],["Vỏ vi sai (vành chậu)",MP.fmt(rpm(c.wc))+" v/ph"],["Quả dứa (trục các-đăng)",MP.fmt(rpm(c.wp))+" v/ph"],["Hành tinh quay quanh trục chữ thập",MP.fmt(rpm(Math.abs(c.ws)))+" v/ph"],["Mô-men vỏ vi sai",MP.fmt(c.Tc)+" Nm"],["Mô-men mỗi bán trục",MP.fmt(c.Th)+" Nm",c.slip],["Tổng lực kéo",MP.fmt(c.F)+" N",c.slip]].concat(c.slip?[["Bánh trượt","Mô-men bị giới hạn bởi bánh bám kém",true]]:[]),
+   readout:`Trái <b>${MP.fmt(rpm(c.wL))}</b> · Phải <b>${MP.fmt(rpm(c.wR))}</b> v/ph<br>Vỏ vi sai ${MP.fmt(rpm(c.wc))} v/ph`}},
+ build:api=>{
+  const{THREE,scene,mat,reg,box,cyl,gear}=api;
+  const red=mat(0xc92a2a,{metalness:0.5,roughness:0.4}),blue=mat(0x1c7ed6,{metalness:0.5}),orange=mat(0xf59f00,{metalness:0.5}),steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
+  // Vỏ vi sai quay quanh trục x
+  const cas=new THREE.Group();scene.add(cas);
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(0.52,32,20),mat(0x868e96,{transparent:true,opacity:0.22,side:THREE.DoubleSide}));shell.scale.set(0.9,1,1);cas.add(reg("case",shell));
+  const cross=cyl(0.045,0.045,0.8,steel);cas.add(reg("case",cross));
+  const ring=gear(0.85,ZR,0.12,red,0.08);ring.rotation.z=Math.PI/2;ring.position.x=-0.42;cas.add(reg("ring",ring));
+  const flange=cyl(0.62,0.62,0.06,mat(0x868e96,{metalness:0.5}));flange.rotation.z=Math.PI/2;flange.position.x=-0.34;cas.add(reg("case",flange));
+  const spiders=[];for(const s of[1,-1]){const g=new THREE.Group();g.position.y=s*0.3;cas.add(g);const sg=gear(0.17,ZH,0.1,orange,0.05,0.11);if(s<0)sg.rotation.x=Math.PI;g.add(reg("spider",sg));spiders.push({g,s})}
+  // Bánh răng bán trục, bán trục, bánh xe
+  const sides=[],wheels=[];
+  for(const s of[-1,1]){const g=new THREE.Group();scene.add(g);
+   const sg=gear(0.27,ZS,0.1,blue,0.05,0.17);sg.rotation.z=s*Math.PI/2;sg.position.x=s*0.3;g.add(reg("side",sg));
+   const ax=cyl(0.06,0.06,1.25,steel);ax.rotation.z=Math.PI/2;ax.position.x=s*0.95;g.add(reg("axle",ax));
+   const w=new THREE.Group();w.position.x=s*1.75;g.add(w);
+   const tire=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.2,16,40),mat(0x212529,{roughness:0.9}));tire.rotation.y=Math.PI/2;w.add(reg("wheel",tire));
+   const rim=cyl(0.5,0.5,0.12,mat(0xced4da,{metalness:0.6}),32);rim.rotation.z=Math.PI/2;w.add(reg("wheel",rim));
+   for(let i=0;i<5;i++){const sp=box(0.14,0.9,0.1,mat(0x495057));sp.rotation.x=i/5*Math.PI;sp.position.x=s*0.07;w.add(reg("wheel",sp))}
+   const mk=box(0.16,0.14,0.14,mat(0xe8452c));mk.position.set(s*0.08,0.58,0);w.add(reg("wheel",mk));
+   sides.push(g);wheels.push(w)}
+  // Quả dứa và trục các-đăng (trục z)
+  const pg=new THREE.Group();pg.position.set(-0.66,0,0.86);scene.add(pg);
+  const pin=gear(0.22,ZP,0.16,red,0.07,0.15);pin.rotation.x=Math.PI/2;pg.add(reg("pin",pin));
+  const sh=cyl(0.07,0.07,1.6,steel);sh.rotation.x=Math.PI/2;sh.position.z=0.9;pg.add(reg("shaft",sh));
+  const uj=box(0.2,0.2,0.12,mat(0x495057));uj.position.z=1.75;pg.add(reg("shaft",uj));
+  // Vỏ cầu (trong suốt) và mặt đường
+  const hous=new THREE.Mesh(new THREE.SphereGeometry(1.0,32,20,0,Math.PI*2,0,Math.PI),mat(0xadb5bd,{transparent:true,opacity:0.1,side:THREE.DoubleSide}));hous.scale.set(0.75,1,1.05);scene.add(hous);
+  for(const s of[-1,1]){const t=cyl(0.14,0.14,0.85,mat(0xadb5bd,{transparent:true,opacity:0.15}));t.rotation.z=Math.PI/2;t.position.x=s*1.05;scene.add(t)}
+  const iceM=new THREE.MeshStandardMaterial({color:0xa5d8ff,transparent:true,opacity:0.8});iceM.userData.keep=true;
+  const ice=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.02,2.2),iceM);ice.position.set(-1.75,-0.83,0);scene.add(ice);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  return{
+   labels:[{k:"ring",t:"Vành chậu",p:()=>V3(-0.45,0.95,0.2)},{k:"pin",t:"Quả dứa",p:()=>V3(-0.66,0.32,0.9)},{k:"shaft",t:"Trục các-đăng",p:()=>V3(-0.66,0.25,2.4)},{k:"case",t:"Vỏ vi sai",p:()=>V3(0.25,0.55,0.1)},{k:"spider",t:"Bánh răng hành tinh",p:()=>V3(0,0.52,0.05)},{k:"side",t:"Bánh răng bán trục",p:()=>V3(0.32,-0.38,0.2)},{k:"axle",t:"Bán trục",p:()=>V3(1.0,0.22,0)},{k:"wheel",t:"Bánh trái",p:()=>V3(-1.75,1.0,0)},{k:"wheel",t:"Bánh phải",p:()=>V3(1.75,1.0,0)}],
+   tick:(dt,S)=>{const c=calc(S),k=dt/8;
+    th.c+=c.wc*k;th.L+=c.wL*k;th.R+=c.wR*k;th.p+=c.wp*k;
+    cas.rotation.x=th.c;sides[0].rotation.x=th.L;sides[1].rotation.x=th.R;pg.rotation.z=th.p;
+    const rel=(th.L-th.R)/2*ZS/ZH;for(const sp of spiders)sp.g.rotation.y=sp.s*rel;
+    ice.visible=S.mode==="bang"}};
+ }});
+}
+</script>
+</body>
+</html>
