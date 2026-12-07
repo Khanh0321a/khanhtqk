@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pin lithium-ion và BMS</title>
+<meta name="description" content="Mô phỏng 3D tương tác bộ pin lithium-ion và hệ thống quản lý pin BMS trên xe điện – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js?v=2"></script>
+<script>
+{
+// Số liệu giả định: 96 cell NMC nối tiếp (12 mô-đun × 8 cell), cell 3,65 V – 120 Ah
+const NS=96,AH=120,R0=0.0012,R1=0.0008,TAU=30,SPD=60,VMAX=4.2,VMIN=3.0;
+const ocv=s=>{s=Math.max(0,Math.min(1,s));return 3.0+0.9*s+0.3*(1-Math.exp(-10*s))};
+const rT=T=>Math.exp(0.035*(25-T));                            // điện trở tăng khi lạnh
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const cells=Array.from({length:NS},()=>({soc:0.6+(rnd()-0.5)*0.04,cap:AH*(1+(rnd()-0.5)*0.05),v1:0,bal:false}));
+const sim={I:0,t:0,hist:[],pre:-1,vlink:0,stage:"Đóng"};
+const avg=()=>cells.reduce((a,c)=>a+c.soc,0)/NS;
+const limits=S=>{const s=avg(),cold=S.T<0?0.15:S.T<10?0.5:S.T>45?0.5:1;
+ return{pdis:Math.max(0,180*cold*Math.min(1,s/0.1)),ichg:AH*(S.T<0?0.1:S.T<10?0.5:2)}};
+const cellV=(c,I,T)=>ocv(c.soc)-I*R0*rT(T)-c.v1;
+const stepSim=(dt,S)=>{const L=limits(S),Vp=cells.reduce((a,c)=>a+ocv(c.soc)-c.v1,0);let I=0;
+ if(S.mode==="chay"){const P=Math.min(S.P,L.pdis)*1000;I=P/Math.max(200,Vp)}
+ else if(S.mode==="sac"){const hi=Math.max(...cells.map(c=>ocv(c.soc)-c.v1)),r=R0*rT(S.T);I=Math.max(-L.ichg,Math.min(0,-(VMAX-hi)/r))}
+ sim.I=I;const vmin=Math.min(...cells.map(c=>cellV(c,I,S.T)));
+ cells.forEach(c=>{const ib=S.bal&&cellV(c,0,S.T)>vmin+0.003?10:0;c.bal=ib>0;c.soc-=(I+ib)*dt/3600/c.cap;c.soc=Math.max(0,Math.min(1,c.soc));c.v1+=((I*R1*rT(S.T))-c.v1)*dt/TAU});
+ sim.t+=dt;if(!sim.hist.length||sim.t-sim.hist[sim.hist.length-1][0]>20)sim.hist.push([sim.t,avg(),I]);while(sim.hist.length&&sim.hist[0][0]<sim.t-3600)sim.hist.shift()};
+const setSoc=s=>{seed=7;cells.forEach(c=>{c.soc=s+(rnd()-0.5)*0.04;rnd();c.v1=0})};
+MP.lesson({
+ slug:"xd-pin",title:"Bộ pin lithium-ion và hệ thống quản lý pin (BMS)",short:"Pin và BMS",
+ home:[0.2,3.4,4.6],target:[0,0,0.2],floor:-0.6,
+ hint:"Kéo để xoay · Cuộn để phóng to · Thời gian mô phỏng nhanh gấp 60 lần",
+ legend:[["#e03131","Cell SOC thấp"],["#fab005","SOC trung bình"],["#2f9e44","SOC cao"],["#be4bdb","Đang cân bằng"]],
+ state:{mode:"chay",P:40,T:25,bal:0,soc0:0},
+ overview:`<h2>Hàng trăm cell, một bộ não</h2>
+<p>Một cell lithium-ion chỉ có điện áp khoảng 3,0–4,2 V. Để có điện áp cao áp vài trăm vôn cho inverter, bộ pin ghép nhiều cell <b>nối tiếp</b> (thường 96 cell cho hệ khoảng 350–400 V), và ghép song song để tăng dung lượng. Cell được gom thành <b>mô-đun</b>, các mô-đun đặt trong <b>khay pin</b> dưới sàn xe cùng tấm làm mát bằng nước.</p>
+<h3>BMS làm gì</h3>
+<p><b>Đo</b>: điện áp từng cell, nhiệt độ từng mô-đun, dòng điện tổng, cách điện. <b>Ước lượng</b>: trạng thái sạc SOC (đếm coulomb kết hợp điện áp hở mạch), trạng thái sức khỏe SOH, công suất cho phép. <b>Bảo vệ</b>: giới hạn dòng sạc và xả theo nhiệt độ, SOC; ngắt công-tắc-tơ khi quá áp, thấp áp, quá nhiệt, chạm vỏ. <b>Cân bằng</b>: các cell có dung lượng chênh nhau nên SOC lệch dần; BMS xả bớt cell cao qua điện trở (cân bằng thụ động).</p>
+<h3>Mô hình cell</h3>
+<div class="f">U<sub>cell</sub> = OCV(SOC) − I·R<sub>0</sub> − U<sub>RC</sub></div>
+<p>Khi xả (I &gt; 0), điện áp đầu cực thấp hơn điện áp hở mạch; khi sạc thì cao hơn. Trời lạnh, điện trở trong tăng mạnh nên điện áp sụt nhiều và BMS phải giới hạn công suất.</p>
+<table><tbody><tr><td>Cấu hình</td><td class="n">96 cell nối tiếp, 12 mô-đun × 8 cell</td></tr><tr><td>Cell</td><td class="n">3,65 V danh định · ${AH} Ah</td></tr><tr><td>Năng lượng</td><td class="n">≈ ${MP.fmt(NS*3.65*AH/1000,1)} kWh</td></tr><tr><td>Điện trở trong một cell (25 °C)</td><td class="n">${R0*1000} mΩ + nhánh RC ${R1*1000} mΩ</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu, đường OCV và giới hạn BMS là giả định để học nguyên lý; thông số pin xe thật tra theo tài liệu hãng. Khi thực hành trên pin cao áp phải tuân thủ quy trình an toàn điện cao áp.</p>`,
+ parts:[["cell","Cell pin","Cell lăng trụ hoặc túi, hóa học NMC hoặc LFP. Màu thể hiện SOC từng cell."],["mod","Mô-đun","8 cell nối tiếp có thanh nối, cảm biến nhiệt và dây đo điện áp về BMS."],["bms","BMS","Mạch chủ và mạch đo cell; tính SOC, SOH, giới hạn công suất, điều khiển cân bằng và công-tắc-tơ."],["cont","Công-tắc-tơ và điện trở sạc trước","Rơ-le cao áp chính dương, chính âm và nhánh sạc trước giúp nạp tụ DC-link từ từ, tránh dòng xung làm cháy tiếp điểm."],["cool","Tấm làm mát","Nước làm mát chảy dưới các mô-đun, giữ pin khoảng 20–40 °C."],["hv","Cáp cao áp","Cáp màu cam nối pin với inverter và bộ sạc."]],
+ steps:[
+  ["Cấu tạo bộ pin","96 cell nối tiếp, chia thành 12 mô-đun. BMS đo từng cell. Màu cell là SOC: đỏ thấp, vàng trung bình, xanh cao.",{mode:"nghi",soc0:0.6,T:25,bal:0},"mod"],
+  ["Xả khi chạy 40 kW","Dòng khoảng 110 A, điện áp pack sụt dưới điện áp hở mạch do điện trở trong. SOC giảm dần theo thời gian.",{mode:"chay",P:40,T:25},"cell"],
+  ["Tăng tốc mạnh 150 kW","Dòng lớn hơn 400 A, điện áp sụt mạnh, sinh nhiệt I²R lớn. BMS theo dõi để không cell nào xuống dưới 3,0 V.",{mode:"chay",P:150,T:25},"bms"],
+  ["Sạc nhanh CC – CV","Sạc dòng không đổi đến khi cell cao nhất chạm 4,2 V, sau đó BMS giảm dòng để giữ điện áp (giai đoạn điện áp không đổi). Vì vậy sạc từ 80 % lên 100 % rất chậm.",{mode:"sac",soc0:0.75,T:25},"bms"],
+  ["Trời lạnh −5 °C","Điện trở trong tăng khoảng ba lần: BMS giới hạn công suất xả còn khoảng 15 % và dòng sạc rất nhỏ để tránh mạ lithium.",{mode:"chay",P:80,T:-5},"bms"],
+  ["Lệch SOC và cân bằng","Các cell có dung lượng chênh nhau vài phần trăm. Bật cân bằng: BMS xả bớt cell có điện áp cao (màu tím) qua điện trở cho đến khi bằng cell thấp nhất. Dòng cân bằng trong mô phỏng được phóng đại để dễ thấy; thực tế chỉ khoảng 0,1 A nên mất nhiều giờ.",{mode:"nghi",bal:1,T:25},"cell"],
+  ["Sạc trước khi đóng điện","Khi bật xe, BMS đóng công-tắc-tơ âm và nhánh sạc trước có điện trở; tụ DC-link nạp dần. Khi điện áp DC-link gần bằng điện áp pin mới đóng công-tắc-tơ dương và mở nhánh sạc trước.",{pre:1,mode:"nghi"},"cont"]],
+ controls:[{key:"mode",label:"Chế độ",type:"seg",options:[["nghi","Đứng yên"],["chay","Đang chạy"],["sac","Sạc nhanh"]]},{key:"P",label:"Công suất xả yêu cầu",type:"range",min:0,max:180,step:5,unit:"kW"},{key:"T",label:"Nhiệt độ pin",type:"range",min:-15,max:50,step:1,unit:"°C"},{key:"bal",label:"Cân bằng cell",type:"seg",options:[[0,"Tắt"],[1,"Bật"]]}],
+ chartNote:"Trên: đường điện áp hở mạch theo SOC của một cell; chấm xanh là OCV, chấm đỏ là điện áp đầu cực đang có tải. Giữa: điện áp 96 cell, vạch đỏ là ngưỡng 3,0 V và 4,2 V. Dưới: SOC trung bình và dòng điện trong một giờ (thời gian mô phỏng) gần nhất.",
+ charts:[
+  {title:"Điện áp hở mạch theo SOC",h:170,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,100],y:[2.9,4.3],xt:[0,20,40,60,80,100],xf:v=>v+"%",yt:[3,3.5,4],yf:v=>MP.fmt(v,1),yl:"V"});
+   MP.path(x,P,MP.fn(s=>ocv(s/100),0,100),"#0a4596",2.2);const s=avg(),c={soc:s,v1:cells[0].v1};MP.dot(x,P,s*100,ocv(s),"#2f9e44");MP.dot(x,P,s*100,cellV(c,sim.I,S.T))}},
+  {title:"Điện áp từng cell",h:170,draw:(x,W,H,S)=>{const vs=cells.map(c=>cellV(c,sim.I,S.T)),lo=Math.min(...vs),hi=Math.max(...vs),a=Math.min(2.9,lo-0.05),b=Math.max(4.3,hi+0.05);
+   const P=MP.plot(x,W,H,{x:[0,NS],y:[a,b],xt:[0,24,48,72,96],yt:[3,3.5,4],yf:v=>MP.fmt(v,1),yl:"V"});const bw=(W-P.m.l-P.m.r)/NS;
+   vs.forEach((v,i)=>{x.fillStyle=cells[i].bal?"#be4bdb":"#4dabf7";x.fillRect(P.X(i)+0.5,P.Y(v),Math.max(1,bw-1),P.Y(a)-P.Y(v))});
+   MP.path(x,P,[[0,VMIN],[NS,VMIN]],"#e03131",1.2,[4,3]);MP.path(x,P,[[0,VMAX],[NS,VMAX]],"#e03131",1.2,[4,3])}},
+  {title:"SOC và dòng điện theo thời gian",h:160,draw:(x,W,H,S)=>{const t1=Math.max(3600,sim.t),P=MP.plot(x,W,H,{x:[t1-3600,t1],y:[0,100],xt:[],yt:[0,50,100],yf:v=>v+"%",xl:"1 giờ gần nhất"});
+   const h=sim.hist.concat([[sim.t,avg(),sim.I]]);MP.path(x,P,h.map(p=>[p[0],p[1]*100]),"#2f9e44",2.2);const Q=MP.plot(x,W,H,{x:[t1-3600,t1],y:[-300,500]});MP.path(x,Q,h.map(p=>[p[0],p[2]]),"#e8452c",1.6);MP.keys(x,[["SOC","#2f9e44"],["Dòng (−300…500 A)","#e8452c"]],W-150,P.m.t+8)}}],
+ compute:S=>{if(S.soc0){setSoc(S.soc0);sim.hist=[];delete S.soc0}if(S.pre){sim.pre=0;delete S.pre}
+  const L=limits(S),vs=cells.map(c=>cellV(c,sim.I,S.T)),V=vs.reduce((a,b)=>a+b,0),s=avg(),lo=Math.min(...vs),hi=Math.max(...vs),Q=sim.I*sim.I*R0*rT(S.T)*NS;
+  return{kpis:[["SOC trung bình",MP.fmt(s*100,1)+" %",s<0.1],["Điện áp pack",MP.fmt(V)+" V"],["Dòng điện",MP.fmt(sim.I)+" A"+(sim.I<0?" (sạc)":"")],["Công suất",MP.fmt(V*sim.I/1000,1)+" kW"],["Cell thấp / cao nhất",MP.fmt(lo,3)+" / "+MP.fmt(hi,3)+" V",lo<VMIN||hi>VMAX],["Chênh lệch cell",MP.fmt((hi-lo)*1000)+" mV",hi-lo>0.05],
+   ["Giới hạn công suất xả",MP.fmt(L.pdis)+" kW",S.mode==="chay"&&S.P>L.pdis],["Giới hạn dòng sạc",MP.fmt(L.ichg)+" A"],["Nhiệt sinh ra (I²R)",MP.fmt(Q/1000,2)+" kW"],["Công-tắc-tơ",sim.stage+(sim.pre>=0?" · DC-link "+MP.fmt(sim.vlink)+" V":"")]],
+   readout:`SOC <b>${MP.fmt(s*100,1)} %</b> · ${MP.fmt(V)} V · ${MP.fmt(sim.I)} A<br>Lệch cell ${MP.fmt((hi-lo)*1000)} mV`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;
+  const tray=box(3.4,0.12,2.0,mat(0x868e96,{metalness:0.4}));tray.position.y=-0.42;scene.add(tray);
+  const cool=box(3.3,0.04,1.9,mat(0x339af0,{transparent:true,opacity:0.5}));cool.position.y=-0.34;scene.add(reg("cool",cool));
+  const cms=[];for(let m=0;m<12;m++){const mx=-1.35+(m%6)*0.54,mz=m<6?-0.45:0.45;const mb=box(0.5,0.5,0.8,mat(0xadb5bd,{transparent:true,opacity:0.18}));mb.position.set(mx,-0.07,mz);scene.add(reg("mod",mb));
+   for(let k=0;k<8;k++){const cm=new THREE.MeshStandardMaterial({color:0x2f9e44});cm.userData.keep=true;const c=box(0.2,0.42,0.085,cm);c.position.set(mx+(k%2?0.11:-0.11),-0.08,mz-0.3+Math.floor(k/2)*0.2);scene.add(reg("cell",c));cms.push(cm)}}
+  const bms=box(0.6,0.05,0.5,mat(0x2f9e44,{metalness:0.3}));bms.position.set(1.55,0.25,0.65);scene.add(reg("bms",bms));
+  const ctM=[0,1,2].map(i=>{const m=new THREE.MeshStandardMaterial({color:0x495057});m.userData.keep=true;const b=box(0.18,0.2,0.18,m);b.position.set(1.35+i*0.24,0.2,-0.6);scene.add(reg("cont",b));return m});
+  const hvM=mat(0xf76707,{roughness:0.6});scene.add(reg("hv",MP.tube(api,[[1.4,0.3,-0.6],[1.8,0.4,-0.6],[2.2,0.35,-0.2],[2.6,0.3,0]],0.05,hvM)));
+  const fl=MP.flow(api,[[1.4,0.3,-0.6],[1.8,0.4,-0.6],[2.2,0.35,-0.2],[2.6,0.3,0]],6,0xffd43b,0.05);
+  const col=new THREE.Color(),V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  return{labels:[{k:"mod",t:"Mô-đun",p:()=>V3(-1.35,0.35,-0.45)},{k:"cell",t:"Cell",p:()=>V3(-0.81,0.3,0.45)},{k:"bms",t:"BMS",p:()=>V3(1.55,0.45,0.65)},{k:"cont",t:"Công-tắc-tơ",p:()=>V3(1.6,0.5,-0.6)},{k:"cool",t:"Tấm làm mát",p:()=>V3(-1.6,-0.38,1.05)},{k:"hv",t:"Cáp cao áp",p:()=>V3(2.4,0.6,-0.1)}],
+   tick:(dt,S)=>{let left=Math.max(0,dt)*SPD;while(left>0){const h=Math.min(1,left);stepSim(h,S);left-=h}
+    if(sim.pre>=0){sim.pre+=Math.max(0,dt);const Vp=cells.reduce((a,c)=>a+ocv(c.soc),0),t=sim.pre;sim.vlink=t<0.5?0:Vp*(1-Math.exp(-(t-0.5)/1.2));sim.stage=t<0.5?"Đóng âm":sim.vlink<0.95*Vp?"Đang sạc trước":"Đóng dương, mở sạc trước";if(t>6)sim.pre=-1}
+    else sim.stage="Đóng (xe đang bật)";
+    api._acc=(api._acc||0)+dt;if(api._acc>0.2){api._acc=0;api.refresh()}
+    cells.forEach((c,i)=>{const s=c.soc;col.setHSL(Math.max(0,Math.min(0.33,s*0.4)),0.75,0.45);if(c.bal)col.set("#be4bdb");cms[i].color.copy(col)});
+    const st=[sim.stage!=="Đang sạc trước"&&sim.stage!=="Đóng âm",sim.stage==="Đang sạc trước",true];ctM.forEach((m,i)=>{m.color.setHex(st[i]?0x2f9e44:0x495057)});
+    fl.step(dt,Math.max(-3,Math.min(3,sim.I/80)),Math.abs(sim.I)>1)}};
+ }});
+
+}
+</script>
+</body>
+</html>
