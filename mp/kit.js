@@ -20,7 +20,7 @@ K.flow=(api,pts,n,col,size=0.05,closed=false)=>{const{THREE,scene}=api;
  const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed);const m=new THREE.MeshBasicMaterial({color:col});m.userData.keep=true;
  const g=new THREE.SphereGeometry(size,8,6),ps=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);scene.add(s);ps.push(s)}
  let u=0;const len=cur.getLength();
- return{cur,mat:m,step:(dt,speed,show=true)=>{u=(u+dt*speed/len)%1;ps.forEach((s,i)=>{s.visible=show;if(show)cur.getPointAt((u+i/n)%1,s.position)})}}};
+ return{cur,mat:m,step:(dt,speed,show=true)=>{u=((u+Math.max(0,dt)*speed/len)%1+1)%1;ps.forEach((s,i)=>{s.visible=show;if(show)cur.getPointAt((u+i/n)%1,s.position)})}}};
 K.tube=(api,pts,r,mat,closed=false)=>{const{THREE}=api;return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed),Math.max(24,pts.length*16),r,10,closed),mat)};
 // Cơ cấu trục khuỷu – thanh truyền (mm, góc độ từ ĐCT)
 K.crank=(r,L)=>{const rd=a=>a*Math.PI/180,xp=a=>{const t=rd(a);return r*Math.cos(t)+Math.sqrt(L*L-(r*Math.sin(t))**2)};return{xp,drop:a=>r+L-xp(a)}};
