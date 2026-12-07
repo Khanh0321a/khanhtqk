@@ -46,7 +46,7 @@ const cycle=ign=>{if(cache[ign])return cache[ign];
 
 MP.lesson({
  slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
- home:[4.6,3.4,7.4],target:[0,1.45,0],floor:-1.05,
+ home:[3.4,2.7,5.6],target:[0,1.5,0],floor:-1.05,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:[["#4dabf7","Hỗn hợp nạp"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí cháy"],["#12b886","Nước làm mát"],["#f59f00","Dầu bôi trơn"]],
  state:{ang:60,play:0.25,rpm:3000,ign:18},
@@ -177,9 +177,9 @@ MP.lesson({
   scene.add(reg("cool",lathe([[BR+0.07,1.35],[BR+0.14,1.35],[BR+0.14,DECK-0.04],[BR+0.07,DECK-0.04],[BR+0.07,1.35]],jk,true)));
   const blk=new THREE.Mesh(new THREE.BoxGeometry(1.5,DECK-0.45,1.25),M.glass(0.08));blk.position.y=(DECK+0.45)/2;scene.add(blk);
   // Khí trong xi-lanh + vòm buồng cháy
-  const gasM=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.5,depthWrite:false,roughness:0.9});gasM.userData.keep=true;
-  const gg=new THREE.CylinderGeometry(BR-0.004,BR-0.004,1,48,1,false,Math.PI/2,Math.PI*1.5);gg.translate(0,0.5,0);const gas=new THREE.Mesh(gg,gasM);scene.add(gas);
-  const roof=new THREE.Mesh(new THREE.CylinderGeometry(0.16,BR-0.004,0.1,48,1,false,Math.PI/2,Math.PI*1.5),gasM);roof.position.y=DECK+0.05;scene.add(roof);
+  const gasM=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.62,depthWrite:false,roughness:0.9});gasM.userData.keep=true;
+  const gg=new THREE.CylinderGeometry(BR-0.004,BR-0.004,1,48);gg.translate(0,0.5,0);const gas=new THREE.Mesh(gg,gasM);scene.add(gas);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(0.16,BR-0.004,0.1,48),gasM);roof.position.y=DECK+0.05;scene.add(roof);
   // ---------- Nắp máy, xu-páp, cam ----------
   const head=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.95,1.25),M.glass(0.1));head.position.y=DECK+0.475;scene.add(head);
   const cover=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,1.25),M.glass(0.06));cover.position.y=DECK+1.25;scene.add(cover);
