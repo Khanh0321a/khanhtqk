@@ -16,9 +16,12 @@ K.vline=(x,P,v,H,col="#0d1b2e",lw=1)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginP
 K.dot=(x,P,a,b,col="#e8452c",r=5)=>{x.fillStyle=col;x.beginPath();x.arc(P.X(a),P.Y(b),r,0,K.TAU);x.fill()};
 K.keys=(x,items,px,py)=>{x.font="12px Be Vietnam Pro,sans-serif";items.forEach(([t,c],i)=>{x.fillStyle=c;x.fillRect(px,py+i*15-8,10,3);x.fillText(t,px+14,py+i*15-4)})};
 // Hạt chảy dọc đường ống: pts=[[x,y,z],...]
+// Hạt tròn viền đen, vẽ phủ (luôn nổi trên mặt cắt); màu = m.color
+K.inkDot=(THREE,col)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.beginPath();g.arc(32,32,30,0,K.TAU);g.fillStyle="#1d2430";g.fill();g.beginPath();g.arc(32,32,21,0,K.TAU);g.fillStyle="#fff";g.fill();
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.SpriteMaterial({map:t,color:col,transparent:true,depthTest:false,depthWrite:false});m.userData.keep=true;return m};
 K.flow=(api,pts,n,col,size=0.05,closed=false)=>{const{THREE,scene}=api;
- const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed);const m=new THREE.MeshBasicMaterial({color:col});m.userData.keep=true;
- const g=new THREE.SphereGeometry(size,8,6),ps=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);scene.add(s);ps.push(s)}
+ const cur=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed);const m=K.inkDot(THREE,col);
+ const ps=[];for(let i=0;i<n;i++){const s=new THREE.Sprite(m);s.scale.set(size*1.9,size*1.9,1);s.renderOrder=40;scene.add(s);ps.push(s)}
  let u=0;const len=cur.getLength();
  return{cur,mat:m,step:(dt,speed,show=true)=>{u=((u+Math.max(0,dt)*speed/len)%1+1)%1;ps.forEach((s,i)=>{s.visible=show;if(show)cur.getPointAt((u+i/n)%1,s.position)})}}};
 K.tube=(api,pts,r,mat,closed=false)=>{const{THREE}=api;return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),closed),Math.max(24,pts.length*16),r,10,closed),mat)};
