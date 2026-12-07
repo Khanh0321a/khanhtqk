@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Động cơ 2 kỳ</title>
+<meta name="description" content="Mô phỏng 3D tương tác động cơ xăng 2 kỳ quét khí qua hộp trục khuỷu – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Số liệu giả định, cỡ động cơ xe máy 2 kỳ 125 cm³, quét khí qua hộp trục khuỷu
+const E={B:54,Sk:54.5,Lr:105,CR:10};
+const r=E.Sk/2,A=Math.PI*E.B*E.B/4/100,Vs=A*E.Sk/10,Vc=Vs/(E.CR-1);
+const C=MP.crank(r,E.Lr),vol=a=>Vc+A*C.drop(a)/10;
+const EO=95,EC=265,TO=120,TC=240,IO=290,IC=70,IGN=20;
+const m360=a=>(a%360+360)%360;
+const open=(a,o,c)=>{a=m360(a);const h=C.drop(180)-C.drop(o);if(a<o||a>c)return 0;return Math.min(1,(C.drop(a)-C.drop(o))/h)};
+const inOpen=a=>{a=m360(a);return a>=IO||a<=IC};
+const pc=a=>{a=m360(a);const Vb=vol(EC),th0=360-IGN;
+ const comp=x=>1.05*(Vb/vol(x))**1.3;
+ if(a>=EC){const p=comp(a);return a<th0?p:p*(1+3*(1-Math.exp(-5*((a-th0)/50)**3)))}
+
+ if(a<EO){const xb=1-Math.exp(-5*((a+IGN)/50)**3);return comp(360)*(vol(0)/vol(a))**1.3*(1+3*xb)}
+ const pe=comp(360)*(vol(0)/vol(EO))**1.3*4;
+ if(a<TO)return pe+(1.25-pe)*(a-EO)/(TO-EO);
+ if(a<TC)return 1.25-0.15*(a-TO)/(TC-TO);return 1.1-0.05*(a-TC)/(EC-TC)};
+const pk=a=>{a=m360(a);if(a>IC&&a<TO)return 1+0.45*(a-IC)/(TO-IC);if(a>=TO&&a<180)return 1.45-0.4*(a-TO)/60;if(a>=180&&a<TC)return 1.05-0.05*(a-180)/60;if(a>=TC&&a<IO)return 1-0.22*(a-TC)/(IO-TC);if(a>=IO)return 0.78+0.2*(a-IO)/70;return 0.98+0.02*a/IC};
+const phase=a=>{a=m360(a);return a<EO?["Cháy – giãn nở (sinh công)","no"]:a<TO?["Thải tự do","thai"]:a<TC?["Quét khí: thải và nạp cùng lúc","quet"]:a<EC?["Lọt khí: cửa thải còn mở","lot"]:a<360-IGN?["Nén","nen"]:["Đánh lửa, bắt đầu cháy","dl"]};
+let cache=null;const work=()=>{if(cache)return cache;let W=0;for(let a=0;a<360;a++)W+=(pc(a)+pc(a+1))/2*(vol(a+1)-vol(a));return cache=W*0.1};
+MP.lesson({
+ slug:"dc-2ky",title:"Động cơ xăng 2 kỳ quét khí qua hộp trục khuỷu",short:"Động cơ 2 kỳ",
+ home:[3.2,2.4,5.2],target:[0,1.0,0],floor:-1.05,
+ hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
+ legend:[["#4dabf7","Hỗn hợp mới"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí thải"],["#f59f00","Hộp trục khuỷu"]],
+ state:{ang:300,play:0.25,rpm:6000},
+ overview:`<h2>Mỗi vòng quay một lần sinh công</h2>
+<p>Động cơ 2 kỳ hoàn thành chu trình nạp – nén – cháy – thải chỉ trong <b>hai hành trình piston</b>, tức một vòng trục khuỷu (360°). Không có xu-páp: chính piston đóng mở các <b>cửa</b> khoét trên thành xi-lanh. Mặt trên piston làm việc với buồng cháy; mặt dưới piston cùng <b>hộp trục khuỷu kín</b> làm bơm nén sơ bộ hỗn hợp.</p>
+<h3>Ba cửa trên thành xi-lanh</h3>
+<p><b>Cửa nạp</b> (dưới cùng) nối bộ chế hòa khí với hộp trục khuỷu. <b>Cửa quét</b> nối hộp trục khuỷu với xi-lanh qua đường quét. <b>Cửa thải</b> (cao hơn cửa quét) nối xi-lanh với ống xả. Vì cửa thải cao hơn, nó mở trước để áp suất khí cháy tụt xuống, rồi cửa quét mới mở cho hỗn hợp mới đẩy khí thải ra.</p>
+<h3>Hành trình 1: piston đi lên</h3>
+<p>Phía trên: cửa quét và cửa thải lần lượt đóng, hỗn hợp bị nén. Phía dưới: thể tích hộp trục khuỷu tăng, áp suất giảm, hỗn hợp mới hút vào qua cửa nạp. Gần ĐCT bugi đánh lửa.</p>
+<h3>Hành trình 2: piston đi xuống</h3>
+<p>Phía trên: khí cháy đẩy piston sinh công, rồi cửa thải mở, rồi cửa quét mở. Phía dưới: cửa nạp đóng, hỗn hợp trong hộp trục khuỷu bị nén sơ bộ khoảng 1,3–1,5 bar để đẩy qua đường quét.</p>
+<h3>Ưu và nhược điểm</h3>
+<p>Kết cấu đơn giản, nhẹ, công suất riêng lớn vì mỗi vòng đều sinh công. Nhưng một phần hỗn hợp mới lọt thẳng ra cửa thải trong lúc quét, nên tốn nhiên liệu và khí thải chứa nhiều HC; dầu bôi trơn phải pha vào xăng nên khói nhiều. Vì vậy động cơ xăng 2 kỳ gần như không còn dùng trên ô tô và xe máy hiện nay.</p>
+<table><tbody><tr><td>Đường kính × hành trình</td><td class="n">${E.B} × ${E.Sk} mm</td></tr><tr><td>Dung tích</td><td class="n">${MP.fmt(Vs)} cm³</td></tr><tr><td>Cửa thải mở / đóng</td><td class="n">${EO}° / ${EC}° sau ĐCT</td></tr><tr><td>Cửa quét mở / đóng</td><td class="n">${TO}° / ${TC}° sau ĐCT</td></tr><tr><td>Cửa nạp mở / đóng</td><td class="n">${360-IO}° trước / ${IC}° sau ĐCT</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu giả định để học nguyên lý.</p>`,
+ parts:[["piston","Piston","Vừa nén khí phía trên, vừa nén hỗn hợp trong hộp trục khuỷu phía dưới; thân piston đóng mở các cửa."],["crank","Trục khuỷu","Nằm trong hộp trục khuỷu kín, có đối trọng; ổ bi được bôi trơn bằng dầu pha trong hỗn hợp."],["case","Hộp trục khuỷu","Buồng kín dưới piston, đóng vai trò bơm nạp: hút hỗn hợp khi piston đi lên, nén sơ bộ khi piston đi xuống."],["ex","Cửa thải và ống xả","Cửa cao nhất, mở sớm nhất. Ống xả dạng bầu cộng hưởng giúp đẩy ngược phần hỗn hợp lọt ra trở lại xi-lanh."],["tr","Cửa quét và đường quét","Dẫn hỗn hợp nén sơ bộ từ hộp trục khuỷu lên xi-lanh, hướng dòng lên đỉnh xi-lanh để đẩy khí thải ra."],["in","Cửa nạp và bộ chế hòa khí","Cửa thấp nhất, do váy piston đóng mở; trên nhiều xe dùng van lưỡi gà thay thế."],["plug","Bugi","Đánh lửa mỗi vòng quay, khoảng 20° trước ĐCT."]],
+ steps:[
+  ["Piston đi lên: nén và hút","Phía trên piston nén hỗn hợp. Phía dưới, hộp trục khuỷu giãn ra, áp suất thấp hơn khí trời, hỗn hợp mới vào qua cửa nạp.",{ang:300,play:0},"in"],
+  ["Đánh lửa","Khoảng 20° trước ĐCT bugi đánh lửa. Cửa nạp vẫn mở để hộp trục khuỷu tiếp tục hút.",{ang:342,play:0},"plug"],
+  ["Cháy – giãn nở","Áp suất khí cháy đẩy piston đi xuống, sinh công. Cửa nạp đóng ở 70° sau ĐCT, hỗn hợp trong hộp trục khuỷu bắt đầu bị nén.",{ang:40,play:0},"piston"],
+  ["Thải tự do","Ở 95°, đỉnh piston mở cửa thải trước. Khí cháy còn áp suất cao tự lao ra ống xả, áp suất xi-lanh tụt nhanh.",{ang:108,play:0},"ex"],
+  ["Quét khí","Từ 120° cửa quét mở. Hỗn hợp nén sơ bộ trong hộp trục khuỷu tràn lên xi-lanh, đẩy phần khí thải còn lại ra cửa thải.",{ang:170,play:0},"tr"],
+  ["Lọt khí mới","Từ 240° đến 265°, cửa quét đã đóng nhưng cửa thải còn mở: một phần hỗn hợp mới theo khí thải ra ngoài. Đây là nhược điểm lớn nhất của động cơ 2 kỳ.",{ang:252,play:0},"ex"],
+  ["Một vòng, một lần nổ","Cho động cơ chạy chậm và đếm: mỗi vòng trục khuỷu bugi đánh lửa một lần, gấp đôi động cơ 4 kỳ cùng tốc độ.",{play:0.25},"plug"]],
+ controls:[{key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:359,step:1,unit:"°"},{key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[0.12,"Rất chậm"],[0.25,"Chậm"],[0.6,"Nhanh"]]},{key:"rpm",label:"Tốc độ động cơ",type:"range",min:1500,max:9000,step:100,unit:"v/ph"}],
+ chartNote:"Đồ thị pha: vòng ngoài đỏ là cửa thải mở, vòng giữa xanh lá là cửa quét, vòng trong xanh dương là cửa nạp; vạch đen là góc hiện tại. Đồ thị dưới: áp suất trong xi-lanh và trong hộp trục khuỷu (mô hình đơn giản).",
+ charts:[
+  {title:"Đồ thị pha đóng mở cửa",h:230,draw:(x,W,H,S)=>{const cx=W/2,cy=H/2,R0=Math.min(W,H)/2-26,ang=a=>(a-90)*Math.PI/180;
+   const arc=(r,a0,a1,c)=>{x.strokeStyle=c;x.lineWidth=10;x.lineCap="round";x.beginPath();x.arc(cx,cy,r,ang(a0),ang(a1));x.stroke()};
+   x.strokeStyle="#e9f1fc";x.lineWidth=1;for(const r of[R0,R0-16,R0-32]){x.beginPath();x.arc(cx,cy,r,0,MP.TAU);x.stroke()}
+   arc(R0,EO,EC,"#e03131");arc(R0-16,TO,TC,"#2f9e44");arc(R0-32,IO,360+IC,"#1c7ed6");x.lineCap="butt";
+   x.fillStyle="#4a5a70";x.font="12px Be Vietnam Pro,sans-serif";x.textAlign="center";x.fillText("ĐCT",cx,cy-R0-10);x.fillText("ĐCD",cx,cy+R0+20);
+   const ia=ang(360-IGN);x.fillStyle="#f59f00";x.beginPath();x.arc(cx+Math.cos(ia)*(R0+12),cy+Math.sin(ia)*(R0+12),5,0,MP.TAU);x.fill();
+   const a=ang(S.ang);x.strokeStyle="#0d1b2e";x.lineWidth=2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*(R0+8),cy+Math.sin(a)*(R0+8));x.stroke();
+   x.textAlign="left";MP.keys(x,[["Cửa thải","#e03131"],["Cửa quét","#2f9e44"],["Cửa nạp","#1c7ed6"],["Đánh lửa","#f59f00"]],8,18)}},
+  {title:"Áp suất theo góc trục khuỷu",h:200,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,360],y:[0,50],xt:[0,90,180,270,360],xf:v=>v+"°",yt:[0,10,20,30,40,50],yl:"bar"});
+   MP.path(x,P,MP.fn(pc,0,360,360),"#0a4596",2.2);const Q=MP.plot(x,W,H,{x:[0,360],y:[0,5],m:{l:44}});MP.path(x,Q,MP.fn(a=>pk(a),0,360,360),"#f59f00",2);
+   MP.vline(x,P,S.ang,H);MP.keys(x,[["Xi-lanh (thang 0–50 bar)","#0a4596"],["Hộp trục khuỷu (phóng ×10)","#f59f00"]],W-210,P.m.t+10)}}],
+ compute:S=>{const a=m360(S.ang),ph=phase(a),Wc=work();
+  return{kpis:[["Góc trục khuỷu",MP.fmt(a)+"°"],["Trên piston",ph[0]],["Cửa thải mở",MP.fmt(open(a,EO,EC)*100)+" %"],["Cửa quét mở",MP.fmt(open(a,TO,TC)*100)+" %"],["Cửa nạp",inOpen(a)?"Mở":"Đóng"],["Áp suất xi-lanh",MP.fmt(pc(a),1)+" bar"],["Áp suất hộp trục khuỷu",MP.fmt(pk(a),2)+" bar"],["Số lần nổ mỗi phút",MP.fmt(S.rpm)],["Công chỉ thị mỗi vòng (mô hình)",MP.fmt(Wc)+" J"],["Công suất chỉ thị",MP.fmt(Wc*S.rpm/60/1000,1)+" kW"]],
+   readout:`<b>${MP.fmt(a)}°</b> · ${ph[0]}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;const K=0.37/(E.B/2),R=r*K,L=E.Lr*K,clr=E.Sk/(E.CR-1)*K,PH=0.62;
+  const head=(r+E.Lr)*K+PH/2+clr;
+  const eng=MP.single(api,{r:R,L,PH,head,K,xp:C.xp,bore:0.37,linerBot:0.5});
+  const yOf=d=>head-clr-d*K;           // độ cao mép cửa ứng với độ dịch piston d (mm)
+  const ye=yOf(C.drop(EO)),yt=yOf(C.drop(TO)),yb=yOf(C.drop(180));
+  // Cửa thải (+x), đường quét (−x), cửa nạp (−z)
+  const exM=mat(0xe03131,{transparent:true,opacity:0.5}),trM=mat(0x2f9e44,{transparent:true,opacity:0.45}),inM=mat(0x1c7ed6,{transparent:true,opacity:0.45});
+  const exP=box(0.08,ye-yb,0.3,exM);exP.position.set(0.39,(ye+yb)/2,0);scene.add(reg("ex",exP));
+  scene.add(reg("ex",MP.tube(api,[[0.4,(ye+yb)/2,0],[0.8,(ye+yb)/2+0.05,0],[1.3,(ye+yb)/2-0.1,0],[1.9,(ye+yb)/2-0.4,0]],0.1,exM)));
+  const trP=box(0.08,yt-yb,0.3,trM);trP.position.set(-0.39,(yt+yb)/2,0);scene.add(reg("tr",trP));
+  const trPts=[[-0.3,-0.45,0],[-0.62,-0.2,0],[-0.6,yb-0.1,0],[-0.45,(yt+yb)/2,0],[-0.2,yt+0.05,0]];
+  scene.add(reg("tr",MP.tube(api,trPts.slice(0,4),0.08,trM)));
+  const yi=yb-0.45;const inP=box(0.26,0.22,0.08,inM);inP.position.set(0,yi,-0.39);scene.add(reg("in",inP));
+  scene.add(reg("in",MP.tube(api,[[0,yi,-0.4],[0,yi+0.05,-0.8],[0,yi+0.2,-1.3]],0.1,inM)));
+  const carb=box(0.3,0.3,0.34,mat(0x868e96,{metalness:0.5}));carb.position.set(0,yi+0.2,-1.35);scene.add(reg("in",carb));
+  const caseM=mat(0xf59f00,{transparent:true,opacity:0.18});const cs=new THREE.Mesh(new THREE.SphereGeometry(0.62,32,20),caseM);cs.scale.set(1,0.85,0.6);scene.add(reg("case",cs));
+  const hd=cyl(0.42,0.42,0.3,mat(0xc3ccd8,{transparent:true,opacity:0.25}));hd.position.y=head+0.15;scene.add(hd);
+  const plug=cyl(0.05,0.05,0.4,mat(0xf1f3f5));plug.position.y=head+0.4;scene.add(reg("plug",plug));
+  const sm=new THREE.MeshBasicMaterial({color:0xfff3bf});sm.userData.keep=true;const spark=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,8),sm);spark.position.y=head-0.04;scene.add(spark);
+  const fEx=MP.flow(api,[[0.2,(ye+yb)/2+0.1,0],[0.8,(ye+yb)/2+0.05,0],[1.9,(ye+yb)/2-0.4,0]],8,0x9c8f80,0.05);
+  const fTr=MP.flow(api,trPts,8,0x4dabf7,0.05);
+  const fIn=MP.flow(api,[[0,yi+0.2,-1.3],[0,yi+0.05,-0.8],[0,yi,-0.3],[0,-0.3,-0.1]],8,0x4dabf7,0.05);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c),col=new THREE.Color();
+  return{labels:[{k:"piston",t:"Piston",p:()=>V3(0.45,eng.piston.position.y+0.3,0.3)},{k:"ex",t:"Cửa thải",p:()=>V3(1.2,ye+0.1,0)},{k:"tr",t:"Đường quét",p:()=>V3(-0.95,yb,0)},{k:"in",t:"Cửa nạp",p:()=>V3(0,yi+0.45,-1.3)},{k:"case",t:"Hộp trục khuỷu",p:()=>V3(0.55,-0.6,0.4)},{k:"plug",t:"Bugi",p:()=>V3(0,head+0.7,0)}],
+   tick:(dt,S)=>{if(S.play>0){S.ang=(S.ang+S.play*360*dt)%360;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    const a=m360(S.ang);eng.set(a);const ph=phase(a)[1];let em=0;
+    if(ph==="no"){col.set("#ff7a1a").lerp(new THREE.Color("#9c8f80"),Math.min(1,a/90));em=Math.max(0,1-(a+IGN)/60)*0.6}
+    else if(ph==="thai")col.set("#9c8f80");else if(ph==="quet")col.set("#9c8f80").lerp(new THREE.Color("#4dabf7"),(a-TO)/(TC-TO));
+    else if(ph==="dl"){col.set("#ff7a1a");em=0.6}else col.set("#4dabf7");
+    eng.gasM.color.copy(col);eng.gasM.emissive.setHex(em?0xff5a00:0);eng.gasM.emissiveIntensity=em;
+    caseM.opacity=0.12+0.25*Math.max(0,pk(a)-0.8);spark.visible=a>=360-IGN&&a<360-IGN+12;
+    const v=1.2;fEx.step(dt,v,open(a,EO,EC)>0);fTr.step(dt,v,open(a,TO,TC)>0);fIn.step(dt,v,inOpen(a))}};
+ }});
+
+}
+</script>
+</body>
+</html>
