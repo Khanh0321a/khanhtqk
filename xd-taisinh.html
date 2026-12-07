@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phanh tái sinh</title>
+<meta name="description" content="Mô phỏng 3D tương tác phanh tái sinh trên ô tô điện – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js?v=2"></script>
+<script>
+{
+// Số liệu giả định: xe điện 1 700 kg, dẫn động cầu trước, mô-tơ 300 N·m / 70 kW khi tái sinh, tỉ số truyền 9, bánh xe 0,33 m
+const M=1700,RW=0.33,IG=9,TMAX=300,PMAX=70,ETA=0.85,G=9.81;
+const batLim=S=>{const s=S.soc/100;let p=100;if(s>0.95)p=0;else if(s>0.9)p=100*(0.95-s)/0.05;if(S.T<0)p=Math.min(p,10);else if(S.T<10)p=Math.min(p,30);return p};
+const split=(S,v)=>{const Freq=M*S.a;if(S.mode==="masat")return{Freq,Fr:0,Ff:Freq,lim:"Tắt tái sinh"};
+ const fade=v<1?0:v<2.5?(v-1)/1.5:1,Ft=TMAX*IG/RW,Fp=v>0.1?PMAX*1000/v:1e9,Fb=v>0.1?batLim(S)*1000/(v*ETA):1e9,Fmax=Math.min(Ft,Fp,Fb)*fade;
+ const Fr=Math.min(Freq,Fmax),lim=Fr>=Freq-1?"Đủ, không cần phanh ma sát":Fmax===Ft*fade&&fade===1?"Mô-men mô-tơ":Fmax===Fp*fade&&fade===1?"Công suất mô-tơ":Fmax===Fb*fade&&fade===1?"Pin không nhận thêm":"Tốc độ thấp";
+ return{Freq,Fr,Ff:Freq-Fr,lim}};
+const sim={v:0,t:0,Ek:0,Er:0,Ef:0,hist:[],run:false};
+const start=S=>{sim.v=S.v0/3.6;sim.t=0;sim.Er=0;sim.Ef=0;sim.Ek=0.5*M*sim.v**2;sim.hist=[];sim.run=true};
+const step=(dt,S)=>{if(!sim.run)return;const sp=split(S,sim.v);const dv=Math.min(sim.v,S.a*dt);const ds=(sim.v-dv/2)*dt;sim.Er+=sp.Fr*ds*ETA;sim.Ef+=sp.Ff*ds;sim.v-=dv;sim.t+=dt;
+ sim.hist.push([sim.t,sim.v*3.6,sp.Fr/1000,sp.Ff/1000]);if(sim.v<=0){sim.v=0;sim.run=false}};
+MP.lesson({
+ slug:"xd-taisinh",title:"Phanh tái sinh trên ô tô điện",short:"Phanh tái sinh",
+ home:[4.2,2.4,4.8],target:[0,0.3,0],floor:-0.55,
+ hint:"Kéo để xoay · Cuộn để phóng to · Bấm Tự chạy hoặc chọn bước để xe phanh",
+ legend:[["#2f9e44","Năng lượng về pin"],["#ff6b00","Phanh ma sát nóng"],["#868e96","Thân xe"]],
+ state:{v0:60,a:2,soc:60,T:25,mode:"phoi",go:1},
+ auto:{note:"Lặp lại: xe chạy ở tốc độ đầu rồi phanh đến khi dừng.",run:(t,S)=>{if(!sim.run&&(t%8)<0.2)S.go=1}},
+ overview:`<h2>Biến động năng thành điện năng</h2>
+<p>Khi xe điện giảm tốc, bánh xe kéo mô-tơ quay; inverter điều khiển cho mô-tơ làm việc như <b>máy phát</b>, tạo mô-men ngược chiều quay (mô-men hãm) và đưa dòng điện về <b>nạp pin</b>. Một phần động năng thay vì thành nhiệt ở đĩa phanh được thu hồi, giúp tăng quãng đường đi được, nhất là trong thành phố.</p>
+<h3>Vì sao vẫn cần phanh ma sát</h3>
+<p>Lực hãm tái sinh bị giới hạn bởi: <b>mô-men lớn nhất của mô-tơ</b> (ở tốc độ thấp), <b>công suất lớn nhất</b> của mô-tơ và inverter (ở tốc độ cao), <b>khả năng nhận sạc của pin</b> (khi pin gần đầy hoặc lạnh), và gần như bằng 0 khi xe sắp dừng. Phần thiếu do <b>phanh ma sát</b> bù vào. Bộ điều khiển phanh phối hợp (brake blending) chia lực sao cho tổng lực hãm luôn đúng như người lái muốn, ưu tiên tái sinh.</p>
+<div class="f">F<sub>tái sinh</sub> = min( M<sub>max</sub>·i/r , P<sub>max</sub>/v , P<sub>pin</sub>/(v·η) )</div>
+<p>Năng lượng về pin còn bị trừ tổn thất trong mô-tơ, inverter và pin (hiệu suất cả vòng trong bài lấy ${ETA*100} %).</p>
+<table><tbody><tr><td>Khối lượng xe</td><td class="n">${MP.fmt(M)} kg</td></tr><tr><td>Mô-men / công suất tái sinh lớn nhất</td><td class="n">${TMAX} N·m / ${PMAX} kW</td></tr><tr><td>Tỉ số truyền · bán kính bánh</td><td class="n">${IG} · ${RW} m</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu giả định; bỏ qua lực cản lăn, gió và phân bố lực phanh trước – sau.</p>`,
+ parts:[["motor","Mô-tơ – máy phát","Khi phanh, mô-tơ đổi vai trò thành máy phát; mô-men hãm do dòng điện q-trục âm tạo ra."],["inv","Inverter","Chỉnh lưu điện xoay chiều từ mô-tơ thành một chiều, điều khiển độ lớn mô-men hãm."],["bat","Pin cao áp","Nhận năng lượng tái sinh trong giới hạn dòng sạc mà BMS cho phép."],["brake","Phanh đĩa ma sát","Bù phần lực hãm còn thiếu; năng lượng thành nhiệt ở đĩa và má phanh."],["wheel","Bánh xe","Chỉ bánh của cầu chủ động mới tái sinh được."]],
+ steps:[
+  ["Phanh nhẹ trong phố","60 km/h, giảm tốc 2 m/s²: mô-tơ đủ sức tạo toàn bộ lực hãm, gần như không cần phanh ma sát. Phần lớn động năng về pin.",{v0:60,a:2,soc:60,T:25,mode:"phoi",go:1},"motor"],
+  ["Phanh gấp","Giảm tốc 6 m/s²: lực hãm cần vượt khả năng mô-tơ, phanh ma sát gánh phần lớn. Tỉ lệ năng lượng thu hồi giảm.",{v0:60,a:6,soc:60,T:25,mode:"phoi",go:1},"brake"],
+  ["Tốc độ cao","120 km/h: lực tái sinh bị giới hạn bởi công suất mô-tơ (F = P/v), càng nhanh lực càng nhỏ. Khi xe chậm dần, lực tái sinh tăng lên.",{v0:120,a:2.5,soc:60,T:25,mode:"phoi",go:1},"inv"],
+  ["Pin gần đầy","SOC 97 %: BMS không cho sạc thêm, gần như toàn bộ lực hãm là phanh ma sát. Đây là lý do xe điện cảm giác phanh khác khi vừa sạc đầy.",{v0:60,a:2,soc:97,T:25,mode:"phoi",go:1},"bat"],
+  ["Pin lạnh","Pin −5 °C chỉ nhận khoảng 10 kW: lực tái sinh rất nhỏ ở tốc độ cao.",{v0:60,a:2,soc:60,T:-5,mode:"phoi",go:1},"bat"],
+  ["Chỉ dùng phanh ma sát","Tắt tái sinh: toàn bộ động năng thành nhiệt ở đĩa phanh. So sánh năng lượng thu hồi với bước đầu tiên.",{v0:60,a:2,soc:60,T:25,mode:"masat",go:1},"brake"]],
+ controls:[{key:"v0",label:"Tốc độ bắt đầu phanh",type:"range",min:20,max:140,step:5,unit:"km/h"},{key:"a",label:"Gia tốc phanh yêu cầu",type:"range",min:0.5,max:8,step:0.5,dec:1,unit:"m/s²"},{key:"soc",label:"SOC pin",type:"range",min:10,max:100,step:1,unit:"%"},{key:"T",label:"Nhiệt độ pin",type:"range",min:-15,max:45,step:1,unit:"°C"},{key:"mode",label:"Chế độ",type:"seg",options:[["phoi","Phối hợp tái sinh"],["masat","Chỉ phanh ma sát"]]},{key:"go",label:"Phanh",type:"seg",options:[[1,"Phanh lại từ đầu"]]}],
+ chartNote:"Trên: lực hãm theo tốc độ khi phanh từ tốc độ đầu; xanh là tái sinh, cam là phanh ma sát, vạch đen là tốc độ hiện tại. Dưới: năng lượng của lần phanh gần nhất.",
+ charts:[
+  {title:"Chia lực hãm theo tốc độ",h:200,draw:(x,W,H,S)=>{const Fq=M*S.a/1000,P=MP.plot(x,W,H,{x:[0,S.v0],y:[0,Math.max(4,Fq*1.15)],xt:[0,S.v0/4,S.v0/2,3*S.v0/4,S.v0].map(Math.round),xf:v=>v+" km/h",yl:"kN",yt:[0,Fq/2,Fq].map(v=>Math.round(v*10)/10),yf:v=>MP.fmt(v,1)});
+   const pts=MP.fn(v=>split(S,v/3.6).Fr/1000,0,S.v0,120);x.fillStyle="#ffd8a8";x.fillRect(P.X(0),P.Y(Fq),P.X(S.v0)-P.X(0),P.Y(0)-P.Y(Fq));
+   x.fillStyle="#b2f2bb";x.beginPath();x.moveTo(P.X(0),P.Y(0));pts.forEach(([a,b])=>x.lineTo(P.X(a),P.Y(b)));x.lineTo(P.X(S.v0),P.Y(0));x.fill();MP.path(x,P,pts,"#2f9e44",2);
+   MP.vline(x,P,sim.v*3.6,H);MP.keys(x,[["Tái sinh","#2f9e44"],["Phanh ma sát","#ff922b"]],W-120,P.m.t+8)}},
+  {title:"Năng lượng lần phanh",h:150,draw:(x,W,H,S)=>{const items=[["Động năng ban đầu",sim.Ek,"#868e96"],["Về pin",sim.Er,"#2f9e44"],["Nhiệt ở đĩa phanh",sim.Ef,"#ff922b"],["Tổn thất điện – cơ",Math.max(0,sim.Ek-sim.Er-sim.Ef-0.5*M*sim.v**2),"#adb5bd"]],mx=Math.max(1,sim.Ek);
+   x.font="12px Be Vietnam Pro,sans-serif";items.forEach(([t,v,c],i)=>{const y=12+i*32;x.fillStyle="#4a5a70";x.fillText(t,4,y+12);x.fillStyle=c;x.fillRect(140,y,(W-230)*v/mx,20);x.fillStyle="#0d1b2e";x.fillText(MP.fmt(v/1000,1)+" kJ",140+(W-230)*v/mx+6,y+14)})}}],
+ compute:S=>{if(S.go){start(S);delete S.go}const sp=split(S,sim.v),v=sim.v,pr=sp.Fr*v/1000,pf=sp.Ff*v/1000;
+  return{sp,kpis:[["Tốc độ",MP.fmt(v*3.6)+" km/h"],["Lực hãm cần",MP.fmt(sp.Freq/1000,2)+" kN"],["Lực tái sinh",MP.fmt(sp.Fr/1000,2)+" kN"],["Lực phanh ma sát",MP.fmt(sp.Ff/1000,2)+" kN",sp.Ff>sp.Fr],["Công suất về pin",MP.fmt(pr*ETA,1)+" kW"],["Giới hạn tái sinh",sp.lim],["Pin nhận tối đa",MP.fmt(batLim(S))+" kW",batLim(S)<20],["Năng lượng thu hồi",sim.Ek?MP.fmt(sim.Er/sim.Ek*100)+" % động năng":"—"]],
+   readout:`<b>${MP.fmt(v*3.6)} km/h</b> · tái sinh ${MP.fmt(sp.Fr/1000,1)} kN · ma sát ${MP.fmt(sp.Ff/1000,1)} kN<br>Thu hồi ${MP.fmt(sim.Er/1000,1)} kJ`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;
+  const body=box(3.6,0.5,1.6,mat(0xdee2e6,{metalness:0.3,transparent:true,opacity:0.35}));body.position.y=0.45;scene.add(body);
+  const cab=box(1.8,0.45,1.4,mat(0xa5d8ff,{transparent:true,opacity:0.25}));cab.position.set(-0.2,0.92,0);scene.add(cab);
+  const wheels=[[1.15,0.85],[1.15,-0.85],[-1.2,0.85],[-1.2,-0.85]].map(([x0,z0],i)=>{const g=new THREE.Group();g.position.set(x0,0,z0);scene.add(g);const t=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.1,12,28),mat(0x212529,{roughness:0.9}));g.add(reg("wheel",t));
+   const rim=cyl(0.2,0.2,0.08,mat(0xced4da,{metalness:0.6}));rim.rotation.x=Math.PI/2;g.add(reg("wheel",rim));const mk=box(0.06,0.18,0.1,mat(0xe03131));mk.position.y=0.12;g.add(mk);
+   const dm=new THREE.MeshStandardMaterial({color:0x868e96,metalness:0.6});dm.userData.keep=true;const disc=cyl(0.17,0.17,0.03,dm);disc.rotation.x=Math.PI/2;disc.position.z=-Math.sign(z0)*0.08;scene.add(reg("brake",disc));disc.position.add(g.position);
+   const cal=box(0.12,0.14,0.08,mat(0xe03131));cal.position.set(x0+0.12,0.08,z0-Math.sign(z0)*0.08);scene.add(reg("brake",cal));return{g,dm}});
+  const motM=new THREE.MeshStandardMaterial({color:0x5c6b7d,metalness:0.5});motM.userData.keep=true;const mot=cyl(0.25,0.25,0.5,motM);mot.rotation.x=Math.PI/2;mot.position.set(1.15,0.15,0);scene.add(reg("motor",mot));
+  const axle=cyl(0.04,0.04,1.6,mat(0x8a96a8));axle.rotation.x=Math.PI/2;axle.position.set(1.15,0,0);scene.add(axle);
+  const inv=box(0.4,0.15,0.5,mat(0x1971c2));inv.position.set(1.1,0.48,0);scene.add(reg("inv",inv));
+  const batM=new THREE.MeshStandardMaterial({color:0x2b8a3e,transparent:true,opacity:0.6});batM.userData.keep=true;const bat=box(2.0,0.14,1.3,batM);bat.position.set(-0.2,0.12,0);scene.add(reg("bat",bat));
+  const path=[[1.15,0.4,0],[1.1,0.48,0],[0.6,0.3,0.2],[0.2,0.15,0.2],[-0.6,0.15,0.2]];scene.add(reg("inv",MP.tube(api,path,0.035,mat(0xf76707))));const fl=MP.flow(api,path,8,0x40c057,0.06);
+  const road=new THREE.Group();scene.add(road);for(let i=0;i<12;i++){const s=box(0.6,0.01,0.08,mat(0xffffff));s.position.set(-6+i*1.2,-0.38,1.2);road.add(s)}
+  const asp=box(14,0.02,3.4,mat(0x495057));asp.position.y=-0.4;scene.add(asp);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);let ang=0,off=0;
+  return{labels:[{k:"motor",t:"Mô-tơ – máy phát",p:()=>V3(1.15,0.15,0.5)},{k:"inv",t:"Inverter",p:()=>V3(1.1,0.75,0)},{k:"bat",t:"Pin cao áp",p:()=>V3(-0.2,0.3,0.8)},{k:"brake",t:"Phanh đĩa",p:()=>V3(-1.2,0.35,0.95)},{k:"wheel",t:"Bánh xe",p:()=>V3(1.15,0.45,1.0)}],
+   tick:(dt,S,R)=>{dt=Math.max(0,dt);let left=dt;while(left>0){const h=Math.min(0.02,left);step(h,S);left-=h}if(sim.run||Math.abs(dt)>0){api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    const sp=split(S,sim.v),pr=sp.Fr*sim.v/1000,pf=sp.Ff*sim.v/1000;ang+=sim.v/RW*dt*0.25;off=(off+sim.v*dt*0.25)%1.2;
+    wheels.forEach((w,i)=>{w.g.rotation.z=-ang;const k=i<2?Math.min(1,pf/60):Math.min(1,pf/90);w.dm.color.setHex(0x868e96);w.dm.emissive.setHex(0xff5a00);w.dm.emissiveIntensity=k});
+    road.position.x=-off;motM.emissive.setHex(0x2f9e44);motM.emissiveIntensity=Math.min(0.8,pr/60);batM.emissive.setHex(0x40c057);batM.emissiveIntensity=Math.min(0.6,pr/80);fl.step(dt,Math.min(3,pr/15),pr>0.5)}};
+ }});
+
+}
+</script>
+</body>
+</html>
