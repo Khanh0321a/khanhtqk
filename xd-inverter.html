@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inverter và SVPWM</title>
+<meta name="description" content="Mô phỏng 3D tương tác inverter 3 pha và điều chế vector không gian SVPWM – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js?v=2"></script>
+<script>
+{
+// Số liệu giả định: inverter 2 mức, Udc 400 V, tần số đóng cắt 10 kHz
+const TS=100,SQ3=Math.sqrt(3),rad=d=>d*Math.PI/180,m360=a=>(a%360+360)%360;
+const VEC={"100":0,"110":60,"010":120,"011":180,"001":240,"101":300};
+const refs=(th,m,mode)=>{let v=[0,-120,120].map(o=>m*Math.cos(rad(th+o)));if(mode==="sv"){const z=-(Math.max(...v)+Math.min(...v))/2;v=v.map(x=>x+z)}return v};
+const duty=(th,m,mode)=>refs(th,m,mode).map(v=>Math.max(0,Math.min(1,(1+v)/2)));
+const carrier=t=>1-Math.abs(2*t-1);                         // tam giác 0→1→0 trong một chu kỳ
+const svm=(th,m)=>{const a=m360(th),sec=Math.floor(a/60)+1,ts=rad(a-(sec-1)*60),k=SQ3*m/2;
+ const T1=TS*k*Math.sin(Math.PI/3-ts),T2=TS*k*Math.sin(ts);return{sec,T1,T2,T0:Math.max(0,TS-T1-T2)}};
+const state=(S)=>{const d=duty(S.th,S.m,S.mode),c=carrier(S.tau),s=d.map(x=>x>c?1:0);return{d,s,key:s.join("")}};
+MP.lesson({
+ slug:"xd-inverter",title:"Inverter 3 pha và điều chế vector không gian (SVPWM)",short:"Inverter và SVPWM",
+ home:[0.4,2.6,5.2],target:[0.4,0.1,0],floor:-1.3,
+ hint:"Kéo để xoay · Cuộn để phóng to · Đã làm chậm hàng nghìn lần",
+ legend:[["#2f9e44","Khóa đang dẫn"],["#495057","Khóa đang ngắt"],["#e03131","Thanh cái DC +"],["#343a40","Thanh cái DC −"]],
+ state:{th:20,tau:0.3,m:0.85,mode:"sv",udc:400,play:1},
+ overview:`<h2>Từ điện một chiều của pin thành ba pha cho động cơ</h2>
+<p>Động cơ PMSM cần điện áp xoay chiều ba pha với biên độ và tần số thay đổi theo tốc độ và mô-men. Inverter làm việc này chỉ bằng sáu khóa bán dẫn (IGBT hoặc MOSFET SiC) nối với điện áp một chiều U<sub>dc</sub> của pin. Mỗi pha là một <b>nhánh</b> gồm khóa trên và khóa dưới; hai khóa này không bao giờ cùng dẫn, nên mỗi đầu ra pha chỉ có thể nối với cực + hoặc cực − của pin.</p>
+<h3>Điều chế độ rộng xung</h3>
+<p>Khóa đóng cắt hàng chục nghìn lần mỗi giây. Trong mỗi chu kỳ đóng cắt T<sub>s</sub>, tỉ lệ thời gian khóa trên dẫn (hệ số điều chế d) quyết định điện áp trung bình của pha. Thay đổi d theo hình sin thì điện áp trung bình mỗi pha thành hình sin; cuộn dây động cơ lọc dòng điện gần như hình sin.</p>
+<h3>Vector không gian</h3>
+<p>Ba nhánh có 2<sup>3</sup> = 8 trạng thái. Sáu trạng thái tạo ra sáu <b>vector tích cực</b> chia mặt phẳng thành sáu sector 60°, hai trạng thái 000 và 111 là <b>vector không</b>. Muốn tạo vector điện áp mong muốn V<sub>ref</sub> nằm trong sector nào, inverter đặt xen kẽ hai vector kề của sector đó trong thời gian T<sub>1</sub>, T<sub>2</sub> và vector không trong thời gian còn lại:</p>
+<div class="f">T<sub>1</sub> = √3·T<sub>s</sub>·|V<sub>ref</sub>|/U<sub>dc</sub>·sin(60° − θ), T<sub>2</sub> = √3·T<sub>s</sub>·|V<sub>ref</sub>|/U<sub>dc</sub>·sin θ, T<sub>0</sub> = T<sub>s</sub> − T<sub>1</sub> − T<sub>2</sub></div>
+<p>SVPWM tương đương với cộng thêm thành phần thứ tự không vào ba sóng sin; điện áp pha lớn nhất đạt U<sub>dc</sub>/√3, cao hơn SPWM (U<sub>dc</sub>/2) khoảng 15 %.</p>
+<table><tbody><tr><td>Điện áp DC</td><td class="n">400 V (chỉnh được)</td></tr><tr><td>Tần số đóng cắt</td><td class="n">10 kHz (T<sub>s</sub> = ${TS} µs)</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Chỉ số điều chế m trong bài: biên độ điện áp pha chia cho U<sub>dc</sub>/2. SPWM tuyến tính đến m = 1, SVPWM đến m = 2/√3 ≈ 1,155. Số liệu giả định.</p>`,
+ parts:[["dc","Thanh cái DC và tụ DC-link","Nối với pin cao áp. Tụ DC-link cấp dòng xung khi khóa đóng cắt và giữ điện áp ổn định."],["sw","Sáu khóa IGBT / SiC MOSFET","Mỗi nhánh có khóa trên và khóa dưới, luôn đóng cắt ngược nhau, có khoảng thời gian chết để tránh ngắn mạch."],["leg","Ba nhánh pha A, B, C","Điểm giữa mỗi nhánh nối ra một pha của động cơ."],["motor","Động cơ PMSM","Cuộn dây stato lọc điện áp xung thành dòng điện gần hình sin."],["drv","Mạch lái và vi điều khiển","Tính T1, T2, T0 mỗi chu kỳ (thuật toán FOC), xuất xung PWM qua mạch lái cách ly tới cực cổng của khóa."]],
+ steps:[
+  ["Một nhánh, hai khóa","Mỗi pha nối với cực + khi khóa trên dẫn (xanh), với cực − khi khóa dưới dẫn. Không bao giờ cho cả hai cùng dẫn.",{play:0,th:0,tau:0.05,m:0.85,mode:"sv"},"sw"],
+  ["Vector 100","Pha A nối +, pha B và C nối −: inverter tạo vector V1 (100) hướng theo trục pha A.",{play:0,th:10,tau:0.3,m:0.85},"leg"],
+  ["Sector và hai vector kề","Vector mong muốn nằm giữa 100 và 110 (sector 1). Trong mỗi chu kỳ đóng cắt, inverter đặt 100 trong T1, 110 trong T2, còn lại là vector không. Xem lục giác và giản đồ xung ở tab Điều khiển.",{play:0,th:30,tau:0.2,m:0.85},"sw"],
+  ["Vector không","Đầu và cuối mỗi chu kỳ đóng cắt, cả ba pha cùng nối − (000) hoặc cùng nối + (111): điện áp dây bằng 0.",{play:0,th:30,tau:0.02,m:0.85},"sw"],
+  ["Quay vector điện áp","Cho chạy: vector tham chiếu quay đều, đi qua sáu sector. Điện áp trung bình mỗi pha thành hình sin lệch nhau 120°, tạo từ trường quay trong động cơ.",{play:1,m:0.85},"motor"],
+  ["SPWM và SVPWM","Ở cùng m = 1,1, SPWM bị bão hòa (đường hệ số điều chế bị xén phẳng ở 0 và 1), còn SVPWM vẫn tuyến tính nhờ thành phần thứ tự không.",{play:1,m:1.1,mode:"sp"},"drv"]],
+ controls:[{key:"m",label:"Chỉ số điều chế m",type:"range",min:0,max:1.2,step:0.01,dec:2},{key:"mode",label:"Phương pháp",type:"seg",options:[["sv","SVPWM"],["sp","SPWM"]]},{key:"udc",label:"Điện áp DC",type:"range",min:200,max:800,step:10,unit:"V"},
+  {key:"th",label:"Góc vector tham chiếu",type:"range",min:0,max:359,step:1,unit:"°"},{key:"tau",label:"Thời điểm trong chu kỳ PWM",type:"range",min:0,max:0.99,step:0.01,fmt:v=>MP.fmt(v*TS)+" µs"},{key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[1,"Chậm"],[3,"Nhanh"]]}],
+ chartNote:"Lục giác: sáu vector tích cực, vòng tròn trong là giới hạn tuyến tính; mũi tên đỏ là vector tham chiếu, chấm xanh là vector inverter đang đặt. Giữa: hệ số điều chế ba pha trong một chu kỳ điện. Dưới: một chu kỳ đóng cắt, sóng mang tam giác so với ba mức hệ số điều chế cho ra xung ba pha.",
+ charts:[
+  {title:"Lục giác vector không gian",h:240,draw:(x,W,H,S)=>{const cx=W/2,cy=H/2,R=Math.min(W,H)/2-30,P=(a,r)=>[cx+r*Math.cos(rad(a)),cy-r*Math.sin(rad(a))];
+   x.strokeStyle="#ced4da";x.lineWidth=1.5;x.beginPath();for(let i=0;i<=6;i++){const p=P(i*60,R);i?x.lineTo(...p):x.moveTo(...p)}x.stroke();
+   x.strokeStyle="#e9f1fc";x.beginPath();x.arc(cx,cy,R*SQ3/2,0,MP.TAU);x.stroke();
+   const st=state(S);x.font="12px Be Vietnam Pro,sans-serif";x.textAlign="center";
+   for(const[k,a]of Object.entries(VEC)){const p=P(a,R),on=st.key===k;x.strokeStyle=on?"#2f9e44":"#adb5bd";x.lineWidth=on?3:1.2;x.beginPath();x.moveTo(cx,cy);x.lineTo(...p);x.stroke();const q=P(a,R+16);x.fillStyle=on?"#2f9e44":"#4a5a70";x.fillText(k,q[0],q[1]+4)}
+   x.fillStyle=st.key==="000"||st.key==="111"?"#2f9e44":"#adb5bd";x.beginPath();x.arc(cx,cy,5,0,MP.TAU);x.fill();x.fillText("000 / 111",cx,cy+18);
+   const e=P(S.th,Math.min(1,0.75*S.m)*R);x.strokeStyle="#e8452c";x.lineWidth=3;x.beginPath();x.moveTo(cx,cy);x.lineTo(...e);x.stroke();x.fillStyle="#e8452c";x.beginPath();x.arc(...e,5,0,MP.TAU);x.fill();x.textAlign="left"}},
+  {title:"Hệ số điều chế ba pha trong một chu kỳ điện",h:170,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,360],y:[0,1],xt:[0,60,120,180,240,300,360],xf:v=>v+"°",yt:[0,0.5,1]});
+   ["#e03131","#f59f00","#1c7ed6"].forEach((c,i)=>MP.path(x,P,MP.fn(t=>duty(t,S.m,S.mode)[i],0,360,180),c,2));MP.vline(x,P,m360(S.th),H);MP.keys(x,[["Pha A","#e03131"],["Pha B","#f59f00"],["Pha C","#1c7ed6"]],W-80,P.m.t+8)}},
+  {title:"Một chu kỳ đóng cắt",h:190,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,TS],y:[-1.9,1.05],xt:[0,25,50,75,100],xf:v=>v+" µs",yt:[0,0.5,1],m:{l:44,b:24}});const st=state(S);
+   MP.path(x,P,[[0,0],[TS/2,1],[TS,0]],"#495057",1.5);const cs=["#e03131","#f59f00","#1c7ed6"];
+   st.d.forEach((d,i)=>{MP.path(x,P,[[0,d],[TS,d]],cs[i],1.6,[5,3]);const y0=-0.45-i*0.48;x.fillStyle=cs[i];for(let t=0;t<TS;t+=0.5)if(d>carrier(t/TS))x.fillRect(P.X(t),P.Y(y0+0.32),P.X(t+0.5)-P.X(t)+0.5,P.Y(y0)-P.Y(y0+0.32));x.fillText(["A","B","C"][i],4,P.Y(y0)-2)});
+   MP.vline(x,P,S.tau*TS,H)}}],
+ compute:S=>{const sv=svm(S.th,Math.min(S.m,2/SQ3)),st=state(S),lin=S.mode==="sv"?S.m<=2/SQ3+1e-9:S.m<=1,Vph=S.m*S.udc/2,Vll=Vph*SQ3/Math.SQRT2;
+  return{kpis:[["Sector",String(sv.sec)],["T1 / T2 / T0",MP.fmt(sv.T1,1)+" / "+MP.fmt(sv.T2,1)+" / "+MP.fmt(sv.T0,1)+" µs"],["Trạng thái khóa (A B C)",st.key+(st.key==="000"||st.key==="111"?" – vector không":"")],["Hệ số điều chế dA / dB / dC",st.d.map(v=>MP.fmt(v,2)).join(" / ")],["Biên độ điện áp pha",MP.fmt(Vph)+" V"],["Điện áp dây hiệu dụng",MP.fmt(Vll)+" V"],["Giới hạn tuyến tính",S.mode==="sv"?"m ≤ 1,155":"m ≤ 1,000"],["Chế độ",lin?"Tuyến tính":"Quá điều chế: méo dạng sóng",!lin]],
+   readout:`Sector <b>${sv.sec}</b> · khóa <b>${st.key}</b><br>m ${MP.fmt(S.m,2)} · ${S.mode==="sv"?"SVPWM":"SPWM"}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl}=api;
+  const pos=box(2.6,0.08,0.18,mat(0xe03131,{metalness:0.5}));pos.position.set(0,1.0,0);scene.add(reg("dc",pos));
+  const neg=box(2.6,0.08,0.18,mat(0x343a40,{metalness:0.5}));neg.position.set(0,-1.0,0);scene.add(reg("dc",neg));
+  for(const x0 of[-1.6,-1.9]){const c=cyl(0.17,0.17,1.4,mat(0x1971c2,{metalness:0.3}));c.position.set(x0,0,0);scene.add(reg("dc",c))}
+  const bat=box(0.5,1.6,0.6,mat(0x2b8a3e,{transparent:true,opacity:0.5}));bat.position.set(-2.6,0,0);scene.add(reg("dc",bat));
+  const legs=[-0.8,0,0.8].map((x0,i)=>{const mk=y=>{const m=new THREE.MeshStandardMaterial({color:0x495057,metalness:0.3});m.userData.keep=true;const b=box(0.34,0.5,0.3,m);b.position.set(x0,y,0);scene.add(reg("sw",b));return m};
+   const up=mk(0.55),lo=mk(-0.55);const bar=box(0.06,2.0,0.06,mat(0xadb5bd,{metalness:0.6}));bar.position.set(x0,0,-0.2);scene.add(reg("leg",bar));
+   const cm=new THREE.MeshStandardMaterial({color:[0xe03131,0xf59f00,0x1c7ed6][i]});cm.userData.keep=true;
+   const cable=MP.tube(api,[[x0,0,0.1],[x0+0.3,0,0.6],[1.6,0.3*(1-i),0.9],[2.3,0.3*(1-i),0.4]],0.04,cm);scene.add(reg("leg",cable));return{up,lo,cm}});
+  const mot=cyl(0.6,0.6,1.0,mat(0x5c6b7d,{metalness:0.5}));mot.rotation.z=Math.PI/2;mot.position.set(2.9,0,0.2);scene.add(reg("motor",mot));
+  const rot=new THREE.Group();rot.position.set(2.9,0,0.2);scene.add(rot);const shaft=cyl(0.06,0.06,1.6,mat(0x8a96a8));shaft.rotation.z=Math.PI/2;rot.add(shaft);const mk=box(0.1,0.5,0.1,mat(0xe8452c));mk.position.set(0.85,0.2,0);rot.add(reg("motor",mk));
+  const drv=box(1.6,0.08,0.6,mat(0x2f9e44,{transparent:true,opacity:0.5}));drv.position.set(0,1.5,0);scene.add(reg("drv",drv));
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  return{labels:[{k:"dc",t:"Thanh cái DC +",p:()=>V3(0,1.18,0.1)},{k:"dc",t:"Thanh cái DC −",p:()=>V3(0,-1.2,0.1)},{k:"dc",t:"Tụ DC-link",p:()=>V3(-1.75,0.85,0.2)},{k:"dc",t:"Pin cao áp",p:()=>V3(-2.6,0.95,0)},{k:"sw",t:"Khóa trên",p:()=>V3(-0.8,0.9,0.2)},{k:"sw",t:"Khóa dưới",p:()=>V3(-0.8,-0.2,0.3)},{k:"leg",t:"A",p:()=>V3(-0.8,-0.05,0.35)},{k:"leg",t:"B",p:()=>V3(0,-0.05,0.35)},{k:"leg",t:"C",p:()=>V3(0.8,-0.05,0.35)},{k:"motor",t:"Động cơ",p:()=>V3(2.9,0.8,0.2)},{k:"drv",t:"Mạch lái",p:()=>V3(0,1.7,0)}],
+   tick:(dt,S)=>{if(S.play>0){S.tau=(S.tau+dt*0.6*S.play)%1;S.th=(S.th+dt*12*S.play)%360;api._acc=(api._acc||0)+dt;if(api._acc>0.1){api._acc=0;api.refresh()}}
+    const st=state(S);legs.forEach((l,i)=>{const on=st.s[i];l.up.color.setHex(on?0x2f9e44:0x495057);l.lo.color.setHex(on?0x495057:0x2f9e44);l.up.emissive.setHex(on?0x2f9e44:0);l.lo.emissive.setHex(on?0:0x2f9e44);l.up.emissiveIntensity=l.lo.emissiveIntensity=0.5;
+     const cur=Math.cos(rad(S.th-30+[0,-120,120][i]));l.cm.emissive.setHex([0xe03131,0xf59f00,0x1c7ed6][i]);l.cm.emissiveIntensity=Math.max(0,cur)*0.6});
+    rot.rotation.x=-rad(S.th)}};
+ }});
+
+}
+</script>
+</body>
+</html>
