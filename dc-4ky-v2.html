@@ -13,7 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="mp/core.js?v=5"></script>
+<script src="mp/core.js?v=6"></script>
 <script>
 {
 // ---------- Thông số (tham khảo 1NZ-FE; thanh truyền và pha phối khí giả định) ----------
@@ -131,7 +131,7 @@ MP.lesson({
   return{V,p,st,
    kpis:[["Góc trục khuỷu",MP.fmt(a)+"°"],["Hành trình",st[0]],["Piston cách ĐCT",MP.fmt(drop(a),1)+" mm"],["Vận tốc piston",MP.fmt(Math.abs(vp),1)+" m/s"],["Thể tích xi-lanh",MP.fmt(V)+" cm³"],["Áp suất",MP.fmt(p,1)+" bar"],["Áp suất lớn nhất",MP.fmt(c.pmax)+" bar ở "+MP.fmt(c.amax-360)+"° sau ĐCT",c.knock],["Công chỉ thị / chu trình",MP.fmt(c.W)+" J"],["Áp suất chỉ thị TB",MP.fmt(imep,1)+" bar"],["Công suất chỉ thị (4 xi-lanh)",MP.fmt(Pi,1)+" kW"]].concat(c.knock?[["Cảnh báo","Đánh lửa quá sớm: dễ kích nổ",true]]:[]),
    readout:`<b>${MP.fmt(a)}°</b> · ${st[0]}<br>p ${MP.fmt(p,1)} bar · V ${MP.fmt(V)} cm³`}},
- hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:0.95,env:0.7,sun:2.2},
+ hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:1.0,env:0.5,sun:2.4},
  build:api=>{
   const{THREE,scene,mat,reg,cyl}=api;const K=0.01,TAU=MP.TAU,D2R=Math.PI/180;
   // Kích thước (1 đơn vị = 100 mm)
@@ -263,7 +263,7 @@ MP.lesson({
     if(ph==="nen")col.lerp(new THREE.Color(0x5c8fd6),(am-180)/180);
     if(am>=sp&&am<EVO){const f=Math.min(1,(am-sp)/60);col=new THREE.Color(0xff8c42).lerp(new THREE.Color(0xd9a07a),Math.max(0,(am-sp-60)/120));em=(1-f)*0.8}
     if(am>=EVO||ph==="thai")col=new THREE.Color(0xc9b29d);
-    gasM.color.copy(col);gasM.emissive.setHex(em>0?0xff6a00:0);gasM.emissiveIntensity=em;
+    gasM.color.copy(col).convertSRGBToLinear();gasM.emissive.setHex(em>0?0xff6a00:0);gasM.emissiveIntensity=em;
     const lI=liftI(a)*K,lE=liftE(a)*K;
     vIn.mv.position.y=-lI;vIn.sg.scale.y=(0.4-lI)/0.4;vEx.mv.position.y=-lE;vEx.sg.scale.y=(0.4-lE)/0.4;
     for(const cm of cams){cm.gC.rotation.z=-t/2;cm.lobe.rotation.z=cm.off+cm.mid*D2R/2}
