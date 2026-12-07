@@ -45,7 +45,7 @@ const cycle=ign=>{if(cache[ign])return cache[ign];
 
 MP.lesson({
  slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
- home:[3.4,2.9,5.6],target:[0,1.35,0],floor:-1.05,
+ home:[4.4,3.3,7.4],target:[0,1.35,0],floor:-1.05,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:[["#4dabf7","Hỗn hợp nạp"],["#ff7a1a","Đang cháy"],["#9c8f80","Khí cháy"],["#12b886","Nước làm mát"],["#f59f00","Dầu bôi trơn"]],
  state:{ang:60,play:0.25,rpm:3000,ign:18},
@@ -97,7 +97,7 @@ MP.lesson({
   ["Cháy và giãn nở: sinh công","Khí cháy nóng làm áp suất vọt lên khoảng 55 bar, đạt đỉnh khoảng 15° sau ĐCT, đẩy piston xuống mạnh. Thanh truyền đẩy chốt khuỷu, trục khuỷu quay: đây là hành trình duy nhất sinh công.",{ang:390,play:0},"crank"],
   ["Kỳ thải","Xu-páp thải mở từ trước ĐCD; piston đi lên đẩy khí cháy ra đường thải.",{ang:630,play:0},"vex"],
   ["Trùng điệp xu-páp","Quanh ĐCT cuối kỳ thải, xu-páp thải chưa kịp đóng thì xu-páp nạp đã mở. Dòng khí thải đang chạy ra kéo theo hỗn hợp mới vào, làm sạch buồng cháy.",{ang:716,play:0},"ports"],
-  ["Trục cam quay chậm một nửa","Cho động cơ chạy chậm và nhìn hai đĩa xích phía trước: đĩa trục khuỷu nhỏ quay hai vòng thì đĩa trục cam lớn mới quay một vòng.",{play:0.25},"belt"],
+  ["Trục cam quay chậm một nửa","Cho động cơ chạy chậm và xoay mô hình ra phía sau, nhìn hai đĩa xích: đĩa trục khuỷu nhỏ quay hai vòng thì đĩa trục cam lớn mới quay một vòng.",{play:0.25},"belt"],
   ["Đánh lửa quá sớm","Đánh lửa 38° trước ĐCT: áp suất tăng ngay khi piston còn đang đi lên, cản piston, công giảm và dễ kích nổ. Xem đồ thị p–V ở tab Điều khiển: vòng công nhỏ lại.",{ign:38,ang:350,play:0},"plug"]],
  controls:[
   {key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:719,step:1,unit:"°"},
@@ -135,7 +135,7 @@ MP.lesson({
   // Trục khuỷu
   const crank=new THREE.Group();scene.add(crank);
   const steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
-  const main=cyl(0.12,0.12,1.2,steel);main.rotation.x=Math.PI/2;crank.add(reg("crank",main));
+  const main=cyl(0.12,0.12,2.0,steel);main.rotation.x=Math.PI/2;crank.add(reg("crank",main));
   for(const z of[-0.22,0.22]){const web=box(0.3,R+0.16,0.08,steel);web.position.set(0,R/2,z);crank.add(reg("crank",web));
    const cw=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.08,32,1,false,-Math.PI/2,Math.PI),steel);cw.rotation.x=Math.PI/2;cw.position.z=z;crank.add(reg("crank",cw))}
   const pin=cyl(0.1,0.1,0.44,steel);pin.rotation.x=Math.PI/2;pin.position.y=R;crank.add(reg("crank",pin));
@@ -166,14 +166,14 @@ MP.lesson({
   const lobeG=new THREE.ExtrudeGeometry(lobeShape,{depth:0.14,bevelEnabled:false});lobeG.translate(0,0,-0.07);
   const cams=[];
   for(const s of[-1,1]){const g=new THREE.Group();g.position.set(s*0.38,head+0.74,0);scene.add(g);
-   const sh=cyl(0.06,0.06,1.6,steel);sh.rotation.x=Math.PI/2;sh.position.z=0.1;g.add(reg("cam",sh));
+   const sh=cyl(0.06,0.06,1.6,steel);sh.rotation.x=Math.PI/2;sh.position.z=-0.1;g.add(reg("cam",sh));
    const lobe=new THREE.Mesh(lobeG,mat(s<0?0x1c7ed6:0xe03131,{metalness:0.5}));g.add(reg("cam",lobe));
-   const spr=ring(0.34,0.06,0.05,mat(0x495057,{metalness:0.6}));spr.position.z=0.85;g.add(reg("belt",spr));
-   for(let i=0;i<24;i++){const t=box(0.05,0.04,0.05,mat(0x343a40));const a=i/24*MP.TAU;t.position.set(0.355*Math.cos(a),0.355*Math.sin(a),0.85);t.rotation.z=a;g.add(reg("belt",t))}
+   const spr=ring(0.34,0.06,0.05,mat(0x495057,{metalness:0.6}));spr.position.z=-0.85;g.add(reg("belt",spr));
+   for(let i=0;i<24;i++){const t=box(0.05,0.04,0.05,mat(0x343a40));const a=i/24*MP.TAU;t.position.set(0.355*Math.cos(a),0.355*Math.sin(a),-0.85);t.rotation.z=a;g.add(reg("belt",t))}
    cams.push({g,lobe,max:s<0?(IVO+IVC)/2:(EVO+EVC)/2})}
-  const cspr=ring(0.17,0.05,0.05,mat(0x495057,{metalness:0.6}));cspr.position.z=0.85;crank.add(reg("belt",cspr));
-  for(let i=0;i<12;i++){const t=box(0.04,0.035,0.05,mat(0x343a40));const a=i/12*MP.TAU;t.position.set(0.18*Math.cos(a),0.18*Math.sin(a),0.85);t.rotation.z=a;crank.add(reg("belt",t))}
-  const hy=head+0.74,bp=[[0.18,0],[0.13,-0.13],[0,-0.19],[-0.13,-0.13],[-0.18,0],[-0.73,hy],[-0.62,hy+0.25],[-0.38,hy+0.36],[-0.15,hy+0.26],[0,hy+0.1],[0.15,hy+0.26],[0.38,hy+0.36],[0.62,hy+0.25],[0.73,hy]].map(p=>new THREE.Vector3(p[0],p[1],0.85));
+  const cspr=ring(0.17,0.05,0.05,mat(0x495057,{metalness:0.6}));cspr.position.z=-0.85;crank.add(reg("belt",cspr));
+  for(let i=0;i<12;i++){const t=box(0.04,0.035,0.05,mat(0x343a40));const a=i/12*MP.TAU;t.position.set(0.18*Math.cos(a),0.18*Math.sin(a),-0.85);t.rotation.z=a;crank.add(reg("belt",t))}
+  const hy=head+0.74,bp=[[0.18,0],[0.13,-0.13],[0,-0.19],[-0.13,-0.13],[-0.18,0],[-0.73,hy],[-0.62,hy+0.25],[-0.38,hy+0.36],[-0.15,hy+0.26],[0,hy+0.1],[0.15,hy+0.26],[0.38,hy+0.36],[0.62,hy+0.25],[0.73,hy]].map(p=>new THREE.Vector3(p[0],p[1],-0.85));
   const belt=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp,true),160,0.018,6,true),mat(0x212529,{roughness:0.9}));scene.add(reg("belt",belt));
   // Bugi, tia lửa
   const plug=new THREE.Group();plug.position.set(0,head,0);scene.add(plug);
@@ -204,7 +204,7 @@ MP.lesson({
     {k:"vin",t:"Xu-páp nạp",p:()=>vIn.localToWorld(V3(0,0.55,0))},
     {k:"vex",t:"Xu-páp thải",p:()=>vEx.localToWorld(V3(0,0.55,0))},
     {k:"cam",t:"Trục cam",p:()=>V3(-0.38,hy+0.3,-0.4)},
-    {k:"belt",t:"Xích cam",p:()=>V3(0.72,1.6,0.85)},
+    {k:"belt",t:"Xích cam",p:()=>V3(0.72,1.6,-0.85)},
     {k:"plug",t:"Bugi",p:()=>V3(0,head+0.62,0)},
     {k:"inj",t:"Kim phun",p:()=>W(inj).add(V3(0,0.25,0))},
     {k:"ports",t:"Đường nạp",p:()=>V3(-1.45,head+0.62,0)},
