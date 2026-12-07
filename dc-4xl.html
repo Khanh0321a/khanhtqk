@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Động cơ 4 xi-lanh và thứ tự nổ</title>
+<meta name="description" content="Mô phỏng 3D tương tác động cơ 4 xi-lanh thẳng hàng, thứ tự nổ 1-3-4-2 và mô-men trục khuỷu – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script>
+{
+// ---------- Thông số (tham khảo 1NZ-FE; thanh truyền và mô hình áp suất giả định) ----------
+const E={B:75,Sk:84.7,CR:10.5,Lr:140};
+const r=E.Sk/2,A=Math.PI*E.B*E.B/4/100;               // mm, cm²
+const Vs=A*E.Sk/10,Vc=Vs/(E.CR-1);
+const rad=d=>d*Math.PI/180,m720=a=>(a%720+720)%720;
+const xp=a=>{const t=rad(a);return r*Math.cos(t)+Math.sqrt(E.Lr*E.Lr-(r*Math.sin(t))**2)};
+const vol=a=>Vc+A*(r+E.Lr-xp(a))/10;
+const EVO=490,P0=0.9,PEX=1.1,n=1.3,IGN=18;
+const p=(()=>{const K=1+3.6,th0=360-IGN,D=50,Vb=vol(180);
+ const xb=a=>a<=th0?0:1-Math.exp(-5*((a-th0)/D)**3);
+ return a=>{a=m720(a);if(a<180)return P0;const pm=P0*(Vb/vol(a))**n;
+  if(a<EVO)return pm*(1+(K-1)*xb(a));
+  if(a<540){const pe=P0*(Vb/vol(EVO))**n*K,f=(a-EVO)/(540-EVO);return pe+(PEX-pe)*f}
+  return PEX}})();
+// Mô-men do áp suất khí của một xi-lanh (bỏ qua lực quán tính), N·m
+const Tg=a=>{const t=rad(a),sb=r*Math.sin(t)/E.Lr,cb=Math.sqrt(1-sb*sb),b=Math.asin(sb);
+ const F=(p(a)-1)*A*10;return F*r/1000*Math.sin(t+b)/cb};
+const ST=[["Nạp","#4dabf7"],["Nén","#3b5bdb"],["Cháy – giãn nở","#ff7a1a"],["Thải","#9c8f80"]];
+const stIdx=a=>Math.floor(m720(a)/180);
+const ORD={"1342":[0,540,180,360],"1243":[0,180,540,360]};   // độ lệch pha của xi-lanh 1,2,3,4
+const ORDN={"1342":"1 – 3 – 4 – 2","1243":"1 – 2 – 4 – 3"};
+const loc=(S,i)=>m720(S.ang-ORD[S.order][i]+360);   // 0° = ĐCT cuối kỳ nén của xi-lanh 1
+// Bảng mô-men cho cả chu trình
+const TT=(()=>{const one=[],tot=[];let sum=0;for(let a=0;a<720;a++){one.push(Tg(a));}
+ for(let a=0;a<720;a++){let s=0;for(const o of[0,180,360,540])s+=one[m720(a-o)];tot.push(s);sum+=s}
+ return{one,tot,mean:sum/720,max:Math.max(...tot),min:Math.min(...tot),omax:Math.max(...one),omin:Math.min(...one)}})();
+
+MP.lesson({
+ slug:"dc-4xl",title:"Động cơ 4 xi-lanh thẳng hàng và thứ tự nổ",short:"4 xi-lanh và thứ tự nổ",
+ home:[4.6,3.2,5.6],target:[0,1.1,0],floor:-0.95,
+ hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
+ legend:ST.map(s=>[s[1],s[0]]).concat([["#fff3bf","Tia lửa"]]),
+ state:{ang:20,play:0.12,order:"1342",rpm:3000},
+ overview:`<h2>Bốn xi-lanh chia nhau hai vòng quay</h2>
+<p>Một xi-lanh 4 kỳ chỉ sinh công trong 180° trên tổng số 720° của chu trình. Ghép bốn xi-lanh trên cùng một trục khuỷu và cho chúng nổ lệch nhau 720° / 4 = <b>180°</b>, cứ mỗi nửa vòng trục khuỷu lại có một xi-lanh sinh công. Mô-men trên trục đều hơn, bánh đà nhỏ hơn và động cơ êm hơn.</p>
+<h3>Trục khuỷu phẳng 180°</h3>
+<p>Động cơ 4 xi-lanh thẳng hàng dùng trục khuỷu có bốn chốt khuỷu nằm trên một mặt phẳng: chốt 1 và 4 cùng phía, chốt 2 và 3 ở phía đối diện. Vì vậy piston 1 và 4 luôn cùng lên, cùng xuống; piston 2 và 3 đi ngược lại. Hai xi-lanh cùng cặp chỉ khác nhau ở hành trình: khi xi-lanh 1 cuối kỳ nén thì xi-lanh 4 cuối kỳ thải.</p>
+<h3>Thứ tự nổ</h3>
+<p>Từ cách bố trí chốt khuỷu, sau xi-lanh 1 thì xi-lanh nổ kế tiếp phải là 2 hoặc 3, rồi đến 4, rồi xi-lanh còn lại. Có hai thứ tự khả dĩ: <b>1-3-4-2</b> (phổ biến nhất, dùng trên Toyota 1NZ-FE và đa số động cơ hiện nay) và <b>1-2-4-3</b>. Thứ tự nổ quyết định thứ tự dây cao áp hoặc cuộn đánh lửa, thứ tự phun và cách điều chỉnh khe hở xu-páp.</p>
+<h3>Thông số dùng trong bài</h3>
+<table><thead><tr><th>Thông số</th><th class="n">Giá trị</th></tr></thead><tbody>
+<tr><td>Đường kính × hành trình piston</td><td class="n">${E.B} × ${E.Sk} mm</td></tr>
+<tr><td>Dung tích động cơ</td><td class="n">${MP.fmt(Vs*4)} cm³</td></tr>
+<tr><td>Tỉ số nén</td><td class="n">${MP.fmt(E.CR,1)}</td></tr>
+<tr><td>Góc lệch công tác giữa hai lần nổ</td><td class="n">180°</td></tr>
+<tr><td>Mô-men khí thể trung bình (toàn tải, mô hình)</td><td class="n">${MP.fmt(TT.mean)} N·m</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Kích thước theo Toyota 1NZ-FE. Mô hình áp suất, chiều dài thanh truyền là giả định; mô-men chỉ tính lực khí thể, bỏ qua lực quán tính và ma sát, nên chỉ dùng để thấy xu hướng.</p>`,
+ parts:[
+  ["crank","Trục khuỷu phẳng","Năm cổ trục chính, bốn chốt khuỷu lệch 180°: chốt 1 và 4 cùng phía, chốt 2 và 3 phía đối diện. Các má khuỷu mang đối trọng."],
+  ["piston","Piston và thanh truyền","Bốn bộ giống hệt nhau. Piston 1–4 và piston 2–3 chuyển động thành từng cặp."],
+  ["plug","Bugi và cuộn đánh lửa","Mỗi xi-lanh một bugi. ECU bật cuộn đánh lửa theo thứ tự nổ, dựa vào cảm biến vị trí trục khuỷu và trục cam."],
+  ["fly","Bánh đà","Tích năng lượng ở thời điểm mô-men lớn, trả lại khi mô-men nhỏ hoặc âm, giữ cho tốc độ quay ít dao động."],
+  ["block","Thân máy","Bốn xi-lanh xếp thẳng hàng, đánh số từ phía puly (đầu trục khuỷu) về phía bánh đà."]],
+ steps:[
+  ["Xi-lanh 1 nổ","Ở 0°, piston 1 tại ĐCT cuối kỳ nén, bugi 1 vừa đánh lửa. Piston 4 cũng ở ĐCT nhưng đang cuối kỳ thải. Piston 2 và 3 ở ĐCD.",{ang:2,play:0,order:"1342"},"plug"],
+  ["Xi-lanh 3 nổ","Trục khuỷu quay thêm 180°: piston 2 và 3 lên ĐCT. Với thứ tự 1-3-4-2, xi-lanh 3 cuối kỳ nén và nổ; xi-lanh 2 cuối kỳ thải.",{ang:182,play:0,order:"1342"},"plug"],
+  ["Xi-lanh 4 nổ","Ở 360°, piston 1 và 4 lại lên ĐCT. Lần này xi-lanh 4 cuối kỳ nén và nổ, còn xi-lanh 1 đang cuối kỳ thải, chuẩn bị nạp.",{ang:362,play:0,order:"1342"},"plug"],
+  ["Xi-lanh 2 nổ","Ở 540°, xi-lanh 2 nổ. Sau 720° (hai vòng), mỗi xi-lanh đã nổ đúng một lần và chu trình lặp lại từ xi-lanh 1.",{ang:542,play:0,order:"1342"},"plug"],
+  ["Piston đi theo cặp","Cho động cơ chạy chậm: piston 1 và 4 luôn ở cùng độ cao, piston 2 và 3 cũng vậy. Nhìn màu khí để thấy hai xi-lanh cùng cặp luôn lệch nhau 360° trong chu trình.",{play:0.12},"crank"],
+  ["Mô-men đều hơn","Mở tab Điều khiển: đường mảnh là mô-men của riêng xi-lanh 1, phần lớn chu trình gần bằng 0 hoặc âm. Đường đậm là tổng bốn xi-lanh, bốn đỉnh cách đều 180°. Bánh đà chỉ cần san phẳng phần dao động còn lại.",{play:0.12},"fly"],
+  ["Thứ tự 1-2-4-3","Đổi sang thứ tự 1-2-4-3: piston vẫn chuyển động giống hệt, chỉ hoán đổi hành trình giữa xi-lanh 2 và 3. Đồ thị mô-men tổng không đổi; khác nhau ở cách phân bố tải lên các cổ trục và dòng khí nạp, thải.",{order:"1243",play:0.12},"plug"]],
+ controls:[
+  {key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:719,step:1,unit:"°"},
+  {key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[0.06,"Rất chậm"],[0.12,"Chậm"],[0.4,"Nhanh"]]},
+  {key:"order",label:"Thứ tự nổ",type:"seg",options:[["1342","1-3-4-2"],["1243","1-2-4-3"]]},
+  {key:"rpm",label:"Tốc độ động cơ",type:"range",min:800,max:6000,step:100,unit:"v/ph"}],
+ chartNote:"Bảng thứ tự công tác: mỗi hàng một xi-lanh, mỗi ô 180°, vạch đen là góc hiện tại. Đồ thị mô-men chỉ tính lực khí thể ở toàn tải theo mô hình đơn giản, bỏ qua quán tính.",
+ charts:[
+  {title:"Bảng thứ tự công tác",h:170,draw:(x,W,H,S,R)=>{
+   const m={l:62,r:10,t:22,b:20},cw=(W-m.l-m.r)/4,rh=(H-m.t-m.b)/4,X=a=>m.l+a/720*(W-m.l-m.r);
+   x.font="12px Be Vietnam Pro,sans-serif";x.fillStyle="#4a5a70";
+   for(let k=0;k<4;k++)x.fillText((k*180)+"–"+(k*180+180)+"°",m.l+k*cw+4,14);
+   for(let i=0;i<4;i++){x.fillStyle="#0d1b2e";x.fillText("Xi-lanh "+(i+1),4,m.t+i*rh+rh/2+4);
+    for(let k=0;k<4;k++){const s=stIdx(k*180+90-ORD[S.order][i]+360);x.fillStyle=ST[s][1];x.globalAlpha=0.85;x.fillRect(m.l+k*cw+1,m.t+i*rh+2,cw-2,rh-4);x.globalAlpha=1;
+     x.fillStyle=s===1?"#fff":"#0d1b2e";x.fillText(W<430&&s===2?"Cháy":ST[s][0],m.l+k*cw+6,m.t+i*rh+rh/2+4)}}
+   x.strokeStyle="#0d1b2e";x.lineWidth=2;x.beginPath();x.moveTo(X(S.ang),m.t);x.lineTo(X(S.ang),H-m.b);x.stroke();
+   x.fillStyle="#4a5a70";x.fillText("Thứ tự nổ "+ORDN[S.order],m.l,H-4)}},
+  {title:"Mô-men khí thể trên trục khuỷu",h:210,draw:(x,W,H,S,R)=>{
+   const lo=Math.min(TT.min,TT.omin)-40,hi=Math.max(TT.max,TT.omax)+40;
+   const m={l:44,r:10,t:12,b:24},X=a=>m.l+a/720*(W-m.l-m.r),Y=v=>H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b);
+   x.font="12px Be Vietnam Pro,sans-serif";x.strokeStyle="#e9f1fc";x.fillStyle="#4a5a70";
+   const stp=hi-lo>800?200:100;for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){x.beginPath();x.moveTo(m.l,Y(v));x.lineTo(W-m.r,Y(v));x.stroke();x.fillText(v,4,Y(v)+4)}
+   for(const a of[0,180,360,540,720])x.fillText(a+"°",X(a)-10,H-6);x.fillText("N·m",4,m.t-1);
+   x.strokeStyle="#adb5bd";x.lineWidth=1;x.beginPath();x.moveTo(m.l,Y(0));x.lineTo(W-m.r,Y(0));x.stroke();
+   x.strokeStyle="#ff922b";x.lineWidth=1.3;x.beginPath();TT.one.forEach((_,a)=>{const v=TT.one[m720(a+360)];a?x.lineTo(X(a),Y(v)):x.moveTo(X(a),Y(v))});x.stroke();
+   x.strokeStyle="#0a4596";x.lineWidth=2.4;x.beginPath();TT.tot.forEach((v,a)=>a?x.lineTo(X(a),Y(v)):x.moveTo(X(a),Y(v)));x.stroke();
+   x.setLineDash([5,4]);x.strokeStyle="#12b886";x.lineWidth=1.5;x.beginPath();x.moveTo(m.l,Y(TT.mean));x.lineTo(W-m.r,Y(TT.mean));x.stroke();x.setLineDash([]);
+   x.fillStyle="#0a4596";x.fillText("Tổng 4 xi-lanh",W-m.r-110,m.t+10);x.fillStyle="#d9480f";x.fillText("Riêng xi-lanh 1",W-m.r-110,m.t+24);x.fillStyle="#0b7a5a";x.fillText("Trung bình",W-m.r-110,m.t+38);
+   x.strokeStyle="#0d1b2e";x.lineWidth=1;x.beginPath();x.moveTo(X(S.ang),m.t);x.lineTo(X(S.ang),H-m.b);x.stroke()}}],
+ compute:S=>{
+  const a=m720(S.ang),fire=[0,1,2,3].find(i=>{const l=loc(S,i);return l>=360-IGN&&l<540})??-1;
+  const T=TT.tot[Math.floor(a)],w=S.rpm*Math.PI/30,P=TT.mean*w/1000;
+  const sts=[0,1,2,3].map(i=>ST[stIdx(loc(S,i))][0]);
+  return{
+   kpis:[["Góc trục khuỷu",MP.fmt(a)+"°"],["Thứ tự nổ",ORDN[S.order]],["Đang sinh công",fire>=0?"Xi-lanh "+(fire+1):"—"],
+    ["Xi-lanh 1 / 2 / 3 / 4",sts.map(s=>s==="Cháy – giãn nở"?"Cháy":s).join(" · ")],
+    ["Mô-men tức thời (tổng)",MP.fmt(T)+" N·m"],["Mô-men trung bình",MP.fmt(TT.mean)+" N·m"],
+    ["Dao động mô-men tổng",MP.fmt(TT.min)+" … "+MP.fmt(TT.max)+" N·m"],["Dao động riêng xi-lanh 1",MP.fmt(TT.omin)+" … "+MP.fmt(TT.omax)+" N·m"],
+    ["Công suất chỉ thị ở "+MP.fmt(S.rpm)+" v/ph",MP.fmt(P,1)+" kW"],["Số lần nổ mỗi giây",MP.fmt(S.rpm/60*2)]],
+   readout:`<b>${MP.fmt(a)}°</b> · thứ tự ${ORDN[S.order]}<br>${fire>=0?"Xi-lanh "+(fire+1)+" đang sinh công":"Chưa xi-lanh nào sinh công"}`}},
+ build:api=>{
+  const{THREE,scene,mat,reg,box,cyl}=api;const K=0.01;
+  const R=r*K,L=E.Lr*K,PH=0.5,head=R+L+0.27+E.Sk/(E.CR-1)*K,XS=[-1.2,-0.4,0.4,1.2],SG=[1,-1,-1,1];
+  const steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35});
+  // Trục khuỷu quay quanh trục x
+  const crank=new THREE.Group();scene.add(crank);
+  for(const x0 of[-1.6,-0.8,0,0.8,1.6]){const j=cyl(0.12,0.12,0.22,steel);j.rotation.z=Math.PI/2;j.position.x=x0;crank.add(reg("crank",j))}
+  XS.forEach((x0,i)=>{const s=SG[i];
+   const pin=cyl(0.1,0.1,0.3,steel);pin.rotation.z=Math.PI/2;pin.position.set(x0,s*R,0);crank.add(reg("crank",pin));
+   for(const dx of[-0.21,0.21]){const web=box(0.08,R+0.2,0.3,steel);web.position.set(x0+dx,s*R/2,0);crank.add(reg("crank",web));
+    const cw=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.08,32,1,false,0,Math.PI),steel);cw.rotation.z=Math.PI/2;cw.rotation.x=s>0?Math.PI/2:-Math.PI/2;cw.position.x=x0+dx;crank.add(reg("crank",cw))}});
+  const fly=new THREE.Group();fly.position.x=-1.95;crank.add(fly);
+  const fw=cyl(0.75,0.75,0.12,mat(0x5c6b7d,{metalness:0.6}),48);fw.rotation.z=Math.PI/2;fly.add(reg("fly",fw));
+  const mk=box(0.14,0.16,0.08,mat(0xe03131));mk.position.set(-0.07,0.68,0);fly.add(reg("fly",mk));
+  const pul=cyl(0.22,0.22,0.12,mat(0x343a40),32);pul.rotation.z=Math.PI/2;pul.position.x=1.85;crank.add(reg("crank",pul));
+  // Piston, thanh truyền, khí, bugi cho từng xi-lanh
+  const pm=mat(0xc9ced6,{metalness:0.5,roughness:0.4}),rm=mat(0x5c6b7d,{metalness:0.5});
+  const cyls=XS.map((x0,i)=>{
+   const rod=box(0.09,L,0.09,rm);rod.position.x=x0;scene.add(reg("piston",rod));
+   const pis=cyl(0.36,0.36,PH,pm,40);pis.position.x=x0;scene.add(reg("piston",pis));
+   const gm=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.6});gm.userData.keep=true;
+   const gg=new THREE.CylinderGeometry(0.36,0.36,1,40);gg.translate(0,0.5,0);const gas=new THREE.Mesh(gg,gm);gas.position.x=x0;scene.add(gas);
+   const liner=new THREE.Mesh(new THREE.CylinderGeometry(0.375,0.375,head-0.5,40,1,true),mat(0xadb5bd,{side:THREE.DoubleSide,transparent:true,opacity:0.18}));liner.position.set(x0,(head+0.5)/2,0);scene.add(reg("block",liner));
+   const plug=new THREE.Group();plug.position.set(x0,head,0);scene.add(plug);
+   const ce=cyl(0.05,0.05,0.36,mat(0xf1f3f5));ce.position.y=0.3;plug.add(reg("plug",ce));
+   const coil=box(0.16,0.22,0.16,mat(0x212529));coil.position.y=0.56;plug.add(reg("plug",coil));
+   const sm=new THREE.MeshBasicMaterial({color:0xfff3bf});sm.userData.keep=true;
+   const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,16,12),sm);spark.position.set(x0,head-0.06,0);scene.add(spark);
+   const light=new THREE.PointLight(0xffa94d,0,2);light.position.copy(spark.position);scene.add(light);
+   return{x0,rod,pis,gas,gm,spark,light,coil}});
+  const hd=box(3.3,0.5,1.0,mat(0xc3ccd8,{transparent:true,opacity:0.16}));hd.position.y=head+0.25;scene.add(reg("block",hd));
+  const pan=box(3.6,0.3,1.1,mat(0xf59f00,{transparent:true,opacity:0.3}));pan.position.y=-0.75;scene.add(pan);
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  const C1=new THREE.Color(),C2=new THREE.Color();
+  return{
+   labels:XS.map((x0,i)=>({k:"block",t:"Xi-lanh "+(i+1),p:()=>V3(x0,head+0.95,0)})).concat([
+    {k:"crank",t:"Trục khuỷu",p:()=>V3(0.8,-0.45,0.5)},
+    {k:"fly",t:"Bánh đà",p:()=>V3(-1.95,0.95,0)},
+    {k:"crank",t:"Puly",p:()=>V3(1.95,0.35,0)}]),
+   update:()=>{},
+   tick:(dt,S)=>{
+    if(S.play>0){S.ang=(S.ang+S.play*360*dt)%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
+    crank.rotation.x=rad(S.ang);
+    cyls.forEach((c,i)=>{const a=loc(S,i),t=rad(a);
+     const yp=xp(a)*K,py=R*Math.cos(t),pz=R*Math.sin(t);
+     c.pis.position.y=yp;const dy=yp-py,dz=-pz;c.rod.position.set(c.x0,py+dy/2,pz+dz/2);c.rod.rotation.x=Math.atan2(dz,dy);
+     const top=yp+PH/2;c.gas.position.y=top;c.gas.scale.y=Math.max(0.01,head-top);
+     const s=stIdx(a),sp=360-IGN;let em=0;
+     if(s===1){C1.set(ST[0][1]);C2.set(ST[1][1]);C1.lerp(C2,(a-180)/180);}else C1.set(ST[s][1]);
+     if(a>=sp&&a<EVO){C1.set("#ff7a1a").lerp(C2.set("#9c8f80"),Math.max(0,Math.min(1,(a-sp-40)/120)));em=Math.max(0,1-(a-sp)/60)*0.6}
+     if(a>=EVO)C1.set(ST[3][1]);
+     c.gm.color.copy(C1);c.gm.emissive.setHex(em>0?0xff5a00:0);c.gm.emissiveIntensity=em;
+     const on=a>=sp&&a<sp+14;c.spark.visible=on;c.light.intensity=on?3:0});
+   }};
+ },
+});
+}
+</script>
+</body>
+</html>
