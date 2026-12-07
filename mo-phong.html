@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thư viện mô phỏng ô tô</title>
+<meta name="description" content="Thư viện bài học mô phỏng 3D tương tác về ô tô, xe điện và xe tự hành – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+<style>
+body{display:block;height:auto}
+.hero{background:var(--deep);color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(24px,3vw,40px);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:28px 28px}
+.hero .in{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero h2{font-size:clamp(30px,4.6vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0}
+.hero p{color:#d7e6ff;margin:12px 0 0;max-width:56ch;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#ffffff30;border:1px solid #ffffff30;border-radius:10px;overflow:hidden}
+.figs div{background:var(--deep);padding:14px 16px}
+.figs strong{display:block;font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1}
+.figs span{font-size:14px;color:#c9dbf7}
+.jump{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.jump a{flex:none;text-decoration:none;font-size:14px;font-weight:700;color:var(--deep);border:1px solid var(--line);border-radius:999px;padding:8px 14px;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.ch{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;scroll-margin-top:70px}
+.ch h3{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.ch .c{font-size:13px;color:var(--mut);margin-bottom:10px}
+.ch ol{list-style:none;margin:0;padding:0}
+.ch li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.ch li .no{width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--deep);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
+.ch li a{font-weight:700;text-decoration:none;color:var(--ink)}
+.ch li a:hover{color:var(--blue);text-decoration:underline}
+.ch li.ok .no{background:var(--deep);color:#fff}
+.ch li .tag{margin-left:auto;font-size:12px;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.ch li.ok .tag{background:var(--acc);color:#fff}
+.ch li.soon{color:var(--mut)}
+.ch li.soon .tag{background:var(--soft);color:var(--mut)}
+.ch.new{border-color:var(--acc)}
+footer{text-align:center;font-size:13px;color:var(--mut);padding:0 16px 32px}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<script src="mp/core.js"></script>
+<div id="top"></div>
+<section class="hero"><div class="in"><div><h2>Thư viện mô phỏng ô tô</h2><p>Mỗi bài là một mô hình 3D xoay được, kèm bài giảng ngắn, các bước hoạt động và bảng điều khiển để thay đổi thông số và xem kết quả ngay. Dùng trên máy tính hoặc điện thoại, không cần cài đặt.</p></div>
+<div class="figs"><div><strong id="nCh">0</strong><span>chương</span></div><div><strong id="nLs">0</strong><span>bài dự kiến</span></div><div><strong id="nOk">0</strong><span>bài đã có</span></div></div></div></section>
+<nav class="jump" id="jump" aria-label="Chọn chương"></nav>
+<main id="list"></main>
+<footer>Nội dung, mô hình và hình vẽ do ThS. Trương Quốc Khánh biên soạn cho sinh viên Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng. Số liệu trong các bài là số liệu tham khảo hoặc giả định để học nguyên lý.</footer>
+<script>
+{
+const C=MP.CAT,e=MP.esc;
+document.getElementById("top").outerHTML=MP.header("Thư viện mô phỏng","Ô tô · Xe điện · Xe tự hành · ThS. Trương Quốc Khánh, LHU").replace('<a class="back" href="./mo-phong.html">Thư viện mô phỏng</a>','');
+const total=C.reduce((a,c)=>a+c.ls.length,0),ok=C.reduce((a,c)=>a+c.ls.filter(l=>l[2]).length,0);
+document.getElementById("nCh").textContent=C.length;document.getElementById("nLs").textContent=total;document.getElementById("nOk").textContent=ok;
+document.getElementById("jump").innerHTML=C.map(c=>`<a href="#${c.id}">${e(c.t)}</a>`).join("");
+document.getElementById("list").innerHTML=C.map((c,ci)=>{const k=c.ls.filter(l=>l[2]).length;return `<section class="ch ${ci>=8?"new":""}" id="${c.id}"><h3>${ci+1}. ${e(c.t)}</h3><div class="c">${c.ls.length} bài · ${k} đã có${ci>=8?" · chương mở rộng":""}</div><ol>${c.ls.map((l,i)=>l[2]?`<li class="ok"><span class="no">${i+1}</span><a href="./${l[0]}.html">${e(l[1])}</a><span class="tag">Mở bài</span></li>`:`<li class="soon"><span class="no">${i+1}</span><span>${e(l[1])}</span><span class="tag">Sắp có</span></li>`).join("")}</ol></section>`}).join("");
+}
+</script>
+</body>
+</html>
