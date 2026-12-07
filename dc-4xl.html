@@ -44,7 +44,7 @@ const TT=(()=>{const one=[],tot=[];let sum=0;for(let a=0;a<720;a++){one.push(Tg(
 
 MP.lesson({
  slug:"dc-4xl",title:"Động cơ 4 xi-lanh thẳng hàng và thứ tự nổ",short:"4 xi-lanh và thứ tự nổ",
- home:[4.6,3.2,5.6],target:[0,1.1,0],floor:-0.95,
+ home:[5.4,3.6,6.8],target:[0,0.9,0],floor:-0.95,
  hint:"Kéo để xoay · Cuộn để phóng to · Tốc độ hiển thị đã làm chậm",
  legend:ST.map(s=>[s[1],s[0]]).concat([["#fff3bf","Tia lửa"]]),
  state:{ang:20,play:0.12,order:"1342",rpm:3000},
@@ -150,7 +150,7 @@ MP.lesson({
   const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
   const C1=new THREE.Color(),C2=new THREE.Color();
   return{
-   labels:XS.map((x0,i)=>({k:"block",t:"Xi-lanh "+(i+1),p:()=>V3(x0,head+0.95,0)})).concat([
+   labels:XS.map((x0,i)=>({k:"block",t:"Xi-lanh "+(i+1),p:()=>V3(x0,head+0.78,0.3)})).concat([
     {k:"crank",t:"Trục khuỷu",p:()=>V3(0.8,-0.45,0.5)},
     {k:"fly",t:"Bánh đà",p:()=>V3(-1.95,0.95,0)},
     {k:"crank",t:"Puly",p:()=>V3(1.95,0.35,0)}]),
