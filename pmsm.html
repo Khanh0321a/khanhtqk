@@ -36,7 +36,7 @@ header a.back{color:#fff;text-decoration:none;font-size:14px;border:1px solid #f
 .tools button,.ibtn{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
 .legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;background:#ffffffe6;padding:6px 10px;border-radius:8px;border:1px solid var(--line);max-width:calc(100% - 24px)}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.readout{position:absolute;right:10px;top:10px;background:#ffffffe6;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.readout{position:absolute;left:12px;bottom:44px;background:#ffffffe6;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .readout b{font-size:15px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
@@ -239,7 +239,7 @@ renderer.domElement.className="gl";
 stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
 const cam=new THREE.PerspectiveCamera(38,1,0.1,100);
-const HOME=new THREE.Vector3(3.6,2.4,5.2);cam.position.copy(HOME);
+const HOME=new THREE.Vector3(4.6,3.1,6.8);cam.position.copy(HOME);
 const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=3;ctl.maxDistance=14;ctl.target.set(0,0,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0xb8c4d6,0.85));
 const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(4,6,5);scene.add(dl);
@@ -263,8 +263,6 @@ for(let k=0;k<12;k++){
  const shoe=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.42,L),mat(0x8796a8));shoe.position.x=1.06;tg.add(shoe);reg("stator",shoe);
  const ph=k%3;const cm=mat(PH[ph],{metalness:0.6,roughness:0.35,emissive:new THREE.Color(PH[ph]),emissiveIntensity:0});
  const coil=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.34,L+0.14),cm);coil.position.x=1.24;tg.add(coil);
- // đầu cuộn dây (vòng ở hai đầu)
- for(const z of[-1,1]){const e=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.045,8,20),cm);e.position.set(1.24,0,z*(L/2+0.07));tg.add(e)}
  reg("coils",coil);coils.push({m:cm,ph});scene.add(tg)}
 // Rotor
 const rotor=new THREE.Group();scene.add(rotor);
@@ -291,10 +289,10 @@ const arrD=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,
 const LB=[
  {k:"housing",t:"Vỏ + áo nước",p:()=>new THREE.Vector3(-1.25,1.25,0.4)},
  {k:"stator",t:"Stator",p:()=>new THREE.Vector3(1.05,1.05,L/2)},
- {k:"coils",t:"Cuộn dây 3 pha",p:()=>new THREE.Vector3(1.24*Math.cos(TAU*7/12),1.24*Math.sin(TAU*7/12),L/2+0.25)},
+ {k:"coils",t:"Cuộn dây 3 pha",p:()=>new THREE.Vector3(1.24*Math.cos(TAU*10/12),1.24*Math.sin(TAU*10/12),L/2+0.15)},
  {k:"rotor",t:"Rotor",p:()=>new THREE.Vector3(-0.45,-0.45,L/2)},
  {k:"mags",t:"Nam châm",p:()=>mags[0].children[0].localToWorld(new THREE.Vector3(0,0,L/2))},
- {k:"shaft",t:"Trục",p:()=>new THREE.Vector3(0,0,L/2+0.95)},
+ {k:"shaft",t:"Trục",p:()=>new THREE.Vector3(0,-0.15,L/2+1.0)},
  {k:"resolver",t:"Resolver",p:()=>new THREE.Vector3(0,0.45,-(L/2+0.72))},
  {k:"inverter",t:"Tới inverter",p:()=>new THREE.Vector3(0,2.4,0)},
 ];
