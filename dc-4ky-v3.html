@@ -13,7 +13,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="mp/core.js?v=6"></script>
+<script src="mp/core.js?v=7"></script>
 <script>
 {
 // ---------- Thông số (tham khảo 1NZ-FE; thanh truyền và pha phối khí giả định) ----------
@@ -45,7 +45,6 @@ const cycle=ign=>{if(cache[ign])return cache[ign];
  return cache[ign]={p,pts,W:W*0.1,pmax,amax,knock:ign>32};};          // bar·cm³ → 0,1 J
 
 document.head.insertAdjacentHTML("beforeend","<style>.lbl{background:#f8efdd!important;border:1px solid #d6bf98!important;color:#3a2e22!important;box-shadow:0 1px 2px #0002!important;font-size:9.5px!important;padding:1px 5px!important;letter-spacing:0!important;border-radius:4px!important;font-weight:600!important}.lbl.hi{background:#0b56b3!important;color:#fff!important;border-color:#0b56b3!important}#lb{width:auto!important;padding:0 10px!important;font-size:12.5px!important}@media(max-width:520px){.lbl{font-size:8.5px!important}}</style>");
-setTimeout(()=>{const b=document.getElementById("lb");if(!b)return;b.textContent="Ẩn tên";b.title="Bật/tắt tên chi tiết";b.addEventListener("click",()=>{b.textContent=b.textContent==="Ẩn tên"?"Hiện tên":"Ẩn tên"})},0);
 MP.lesson({
  slug:"dc-4ky",title:"Chu trình làm việc động cơ xăng 4 kỳ",short:"Chu trình 4 kỳ",
  home:[1.3,2.6,8.6],target:[0.1,1.3,0],floor:-0.97,
