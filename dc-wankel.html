@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Động cơ Wankel</title>
+<meta name="description" content="Mô phỏng 3D tương tác động cơ piston quay Wankel – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mp/core.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="mp/core.js"></script>
+<script src="mp/kit.js"></script>
+<script>
+{
+// Kích thước tham khảo động cơ piston quay 2 rôto: R = 105 mm, e = 15 mm, bề rộng 80 mm; mô hình áp suất giả định
+const RG=105,EG=15,BG=80,R=1,e=EG/RG,SAG=0.16;
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,m360=a=>(a%360+360)%360;
+const H=a=>[e*Math.cos(3*a)+R*Math.cos(a),e*Math.sin(3*a)+R*Math.sin(a)];
+const areaP=p=>{let s=0;for(let i=0;i<p.length;i++){const[a,b]=p[i],[c,d]=p[(i+1)%p.length];s+=a*d-b*c}return s/2};
+const apex=(th,k)=>{const pr=th/3+2*Math.PI*k/3;return[e*Math.cos(th)+R*Math.cos(pr),e*Math.sin(th)+R*Math.sin(pr)]};
+// Buồng k giữa đỉnh k và k+1: biên vỏ + mặt rôto (cung lồi)
+const chamber=(th,k,n=40)=>{const a0=th/3+2*Math.PI*k/3,a1=a0+2*Math.PI/3,pts=[];for(let i=0;i<=n;i++)pts.push(H(a0+(a1-a0)*i/n));
+ const A0=pts[0],A1=pts[n],mx=(A0[0]+A1[0])/2,my=(A0[1]+A1[1])/2,cx=e*Math.cos(th),cy=e*Math.sin(th),dx=mx-cx,dy=my-cy,dl=Math.hypot(dx,dy);
+ const fl=[];for(let i=1;i<n;i++){const t=1-i/n,px=A0[0]+(A1[0]-A0[0])*t*1,py=A0[1]+(A1[1]-A0[1])*t,b=4*SAG*t*(1-t);fl.push([px+dx/dl*b,py+dy/dl*b])}
+ return{pts:pts.concat(fl),psi:m360(deg(a0)+60)}};
+const vol=(th,k)=>areaP(chamber(th,k,30).pts);
+let VMIN=9,VMAX=0;for(let t=0;t<1080;t+=2){const v=vol(rad(t),0);VMIN=Math.min(VMIN,v);VMAX=Math.max(VMAX,v)}
+const CR=VMAX/VMIN,DISP=(VMAX-VMIN)*RG*RG*BG/1000;
+const IGN=255;
+const phase=psi=>psi>=90&&psi<180?["Nạp","#4dabf7"]:psi>=180&&psi<IGN?["Nén","#3b5bdb"]:psi>=IGN&&psi<345?["Cháy – giãn nở","#ff7a1a"]:["Thải","#9c8f80"];
+const pres=(th,k)=>{const c=chamber(th,k,30),v=areaP(c.pts),psi=c.psi;
+ if(psi>=90&&psi<180)return 0.95;const comp=0.95*(VMAX/v)**1.3;
+ if(psi>=180&&psi<IGN)return comp;if(psi>=IGN&&psi<345){const xb=1-Math.exp(-5*((psi-IGN)/25)**2);return comp*(1+3.2*xb)}return 1.1};
+MP.lesson({
+ slug:"dc-wankel",title:"Động cơ piston quay (Wankel)",short:"Động cơ Wankel",
+ home:[1.6,0.9,4.4],target:[0,0,0],floor:-1.6,
+ hint:"Kéo để xoay · Cuộn để phóng to · Trục lệch tâm quay chậm",
+ legend:[["#4dabf7","Nạp"],["#3b5bdb","Nén"],["#ff7a1a","Cháy – giãn nở"],["#9c8f80","Thải"]],
+ state:{ang:0,play:0.15,rpm:7000},
+ overview:`<h2>Rôto tam giác thay cho piston</h2>
+<p>Động cơ Wankel không có piston chuyển động tịnh tiến. Một <b>rôto</b> hình tam giác cong quay trong <b>vỏ</b> có biên dạng epitrochoid (giống hình số 8 béo). Ba đỉnh rôto luôn tì sát vỏ qua các <b>tấm làm kín đỉnh</b>, chia không gian thành ba buồng. Khi rôto quay, thể tích mỗi buồng lớn dần rồi nhỏ dần, lần lượt làm nhiệm vụ nạp, nén, cháy – giãn nở, thải như động cơ 4 kỳ.</p>
+<h3>Trục lệch tâm và tỉ số 3 : 1</h3>
+<p>Rôto lắp trên cam lệch tâm của trục ra. Vành răng trong của rôto (3 phần) ăn khớp với bánh răng cố định trên vỏ (2 phần), buộc rôto quay chậm hơn trục ba lần. Trục quay 3 vòng thì rôto quay 1 vòng, mỗi buồng hoàn thành một chu trình; ba buồng nên <b>mỗi vòng trục có một lần sinh công</b> trên mỗi rôto.</p>
+<h3>Ưu và nhược điểm</h3>
+<p>Nhỏ gọn, ít chi tiết, công suất riêng lớn, quay rất êm và lên vòng tua cao. Nhưng buồng cháy dài và dẹt nên cháy không triệt để, tốn nhiên liệu, khí thải nhiều HC; tấm làm kín đỉnh mòn; phải phun dầu bôi trơn vào buồng cháy. Mazda dùng động cơ này trên RX-7, RX-8 và gần đây làm máy phát điện kéo dài quãng đường cho xe điện MX-30.</p>
+<table><tbody><tr><td>Bán kính sinh R / độ lệch tâm e / bề rộng</td><td class="n">${RG} / ${EG} / ${BG} mm</td></tr><tr><td>Dung tích một buồng</td><td class="n">${MP.fmt(DISP)} cm³</td></tr><tr><td>Tỉ số nén (mô hình)</td><td class="n">${MP.fmt(CR,1)}</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Dung tích buồng tính theo công thức 3√3·R·e·b ≈ ${MP.fmt(3*Math.sqrt(3)*RG*EG*BG/1000)} cm³. Hình dạng mặt rôto và mô hình áp suất là giả định.</p>`,
+ parts:[["rotor","Rôto","Tam giác có mặt lồi, mỗi mặt có hốc lõm làm buồng cháy. Quay chậm bằng một phần ba trục."],["house","Vỏ epitrochoid","Mặt trong được mạ cứng để tấm làm kín đỉnh trượt lên. Có cửa nạp, cửa thải ngay trên vỏ, không cần xu-páp."],["shaft","Trục lệch tâm","Tương đương trục khuỷu. Cam lệch tâm mang rôto; lực khí cháy ép lên rôto tạo mô-men quay trục."],["gear","Bánh răng định pha","Vành răng trong của rôto ăn khớp với bánh răng cố định, giữ tỉ số 3 : 1."],["port","Cửa nạp và cửa thải","Rôto tự đóng mở cửa khi đi qua, như cửa của động cơ 2 kỳ."],["plug","Hai bugi","Bugi trước và bugi sau giúp ngọn lửa cháy hết buồng cháy dài."]],
+ steps:[
+  ["Nạp","Buồng màu xanh lớn dần khi đi qua cửa nạp, hút hỗn hợp vào.",{ang:200,play:0},"port"],
+  ["Nén","Buồng đi xuống phía dưới, thể tích giảm, hỗn hợp bị nén.",{ang:430,play:0},"rotor"],
+  ["Đánh lửa","Gần chỗ hẹp nhất phía dưới vỏ, hai bugi lần lượt đánh lửa.",{ang:588,play:0},"plug"],
+  ["Cháy – giãn nở","Khí cháy ép lên mặt rôto. Vì tâm rôto lệch khỏi trục, lực này tạo mô-men quay trục lệch tâm.",{ang:670,play:0},"shaft"],
+  ["Thải","Buồng đi qua cửa thải phía trên bên phải, rôto đẩy khí cháy ra.",{ang:880,play:0},"port"],
+  ["Trục quay 3 vòng, rôto quay 1 vòng","Cho chạy chậm và theo dõi vạch đỏ trên trục và đỉnh rôto đánh dấu: trục quay ba vòng thì rôto mới quay một vòng.",{play:0.15},"gear"],
+  ["Ba buồng làm việc cùng lúc","Cùng một lúc, ba buồng đang ở ba giai đoạn khác nhau. Xem đồ thị thể tích ở tab Điều khiển: ba đường lệch nhau 360° góc trục.",{play:0.15},"rotor"]],
+ controls:[{key:"ang",label:"Góc trục lệch tâm",type:"range",min:0,max:1079,step:1,unit:"°"},{key:"play",label:"Chạy",type:"seg",options:[[0,"Dừng"],[0.08,"Rất chậm"],[0.15,"Chậm"],[0.4,"Nhanh"]]},{key:"rpm",label:"Tốc độ trục",type:"range",min:1000,max:9000,step:100,unit:"v/ph"}],
+ chartNote:"Đồ thị trên: thể tích ba buồng theo góc trục lệch tâm (0–1 080°, đủ một vòng rôto); đường đậm là buồng 1 (đỉnh đánh dấu đỏ). Đồ thị dưới: áp suất trong buồng 1 (mô hình đơn giản).",
+ charts:[
+  {title:"Thể tích ba buồng",h:190,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,1080],y:[0,1.1],xt:[0,270,540,810,1080],xf:v=>v+"°",yt:[0,0.5,1],yf:v=>MP.fmt(v*100)+"%",yl:"V/Vmax"});
+   const cols=["#0a4596","#74c0fc","#a5d8ff"];[2,1,0].forEach(k=>MP.path(x,P,MP.fn(t=>vol(rad(t),k)/VMAX,0,1080,270),cols[k],k?1.5:2.6));MP.vline(x,P,S.ang%1080,H)}},
+  {title:"Áp suất buồng 1",h:170,draw:(x,W,H,S)=>{const P=MP.plot(x,W,H,{x:[0,1080],y:[0,60],xt:[0,270,540,810,1080],xf:v=>v+"°",yt:[0,20,40,60],yl:"bar"});
+   MP.path(x,P,MP.fn(t=>pres(rad(t),0),0,1080,540),"#e8452c",2.2);MP.vline(x,P,S.ang%1080,H)}}],
+ compute:S=>{const th=rad(S.ang),cs=[0,1,2].map(k=>{const c=chamber(th,k,30);return{ph:phase(c.psi)[0],v:areaP(c.pts)/VMAX,p:pres(th,k)}});
+  return{kpis:[["Góc trục lệch tâm",MP.fmt(S.ang%1080)+"°"],["Góc quay rôto",MP.fmt((S.ang%1080)/3)+"°"],...cs.map((c,i)=>["Buồng "+(i+1),c.ph+" · "+MP.fmt(c.v*100)+" % · "+MP.fmt(c.p,1)+" bar"]),["Tỉ số nén (mô hình)",MP.fmt(CR,1)],["Dung tích một buồng",MP.fmt(DISP)+" cm³"],["Rôto quay",MP.fmt(S.rpm/3)+" v/ph"],["Lần sinh công mỗi giây (1 rôto)",MP.fmt(S.rpm/60)]],
+   readout:`Trục <b>${MP.fmt(S.ang%1080)}°</b> · rôto ${MP.fmt((S.ang%1080)/3)}°<br>Buồng 1: ${cs[0].ph}`}},
+ build:api=>{const{THREE,scene,mat,reg,box,cyl,ring,gear}=api;const D=0.5;
+  const hs=new THREE.Shape();hs.absellipse(0,0,R+e+0.32,R-e+0.4,0,MP.TAU,false);const hole=new THREE.Path();for(let i=0;i<=120;i++){const p=H(i/120*MP.TAU);i?hole.lineTo(p[0],p[1]):hole.moveTo(p[0],p[1])}hs.holes.push(hole);
+  const hg=new THREE.ExtrudeGeometry(hs,{depth:D,bevelEnabled:false,curveSegments:48});hg.translate(0,0,-D/2);
+  const house=new THREE.Mesh(hg,mat(0xadb5bd,{transparent:true,opacity:0.3,metalness:0.4,side:THREE.DoubleSide}));scene.add(reg("house",house));
+  const back=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.absellipse(0,0,R+e+0.32,R-e+0.4,0,MP.TAU,false);return s})(),48),mat(0xced4da,{side:THREE.DoubleSide}));back.position.z=-D/2-0.01;scene.add(reg("house",back));
+  // Rôto
+  const rs=new THREE.Shape(),ap=[0,1,2].map(k=>[R*Math.cos(2*Math.PI*k/3),R*Math.sin(2*Math.PI*k/3)]);rs.moveTo(...ap[0]);
+  for(let k=0;k<3;k++){const a=ap[k],b=ap[(k+1)%3],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,l=Math.hypot(mx,my);rs.quadraticCurveTo(mx+mx/l*2*SAG,my+my/l*2*SAG,b[0],b[1])}
+  const rh=new THREE.Path();rh.absarc(0,0,3*e+0.06,0,MP.TAU,true);rs.holes.push(rh);
+  const rg=new THREE.ExtrudeGeometry(rs,{depth:D-0.04,bevelEnabled:false,curveSegments:24});rg.translate(0,0,-(D-0.04)/2);
+  const rotor=new THREE.Group();scene.add(rotor);rotor.add(reg("rotor",new THREE.Mesh(rg,mat(0x5c6b7d,{metalness:0.5,roughness:0.4}))));
+  const ig=ring(3*e+0.06,3*e,D-0.06,mat(0xf59f00,{metalness:0.5}));rotor.add(reg("gear",ig));
+  ap.forEach((p,k)=>{const s=box(0.06,0.06,D-0.02,mat(k?0x212529:0xe03131));s.position.set(p[0]*0.99,p[1]*0.99,0);rotor.add(reg("rotor",s))});
+  const sg=gear(2*e,12,D+0.1,mat(0xf59f00,{metalness:0.5}),0.03);sg.rotation.x=Math.PI/2;scene.add(reg("gear",sg));
+  const shaft=new THREE.Group();scene.add(shaft);const sm=cyl(0.1,0.1,2.4,mat(0x8a96a8,{metalness:0.6}));sm.rotation.x=Math.PI/2;shaft.add(reg("shaft",sm));
+  const lobe=cyl(3*e-0.04,3*e-0.04,D-0.1,mat(0x868e96,{metalness:0.6}));lobe.rotation.x=Math.PI/2;lobe.position.x=e;shaft.add(reg("shaft",lobe));
+  const mk=box(0.05,0.18,0.06,mat(0xe03131));mk.position.set(0,0.12,1.15);shaft.add(reg("shaft",mk));
+  // Cửa, bugi
+  const pm=(c,o)=>mat(c,{transparent:true,opacity:o});
+  const inP=MP.tube(api,[[-0.35,R-e+0.05,0],[-0.6,R-e+0.4,0],[-1.0,R-e+0.85,0]],0.12,pm(0x4dabf7,0.45));scene.add(reg("port",inP));
+  const exP=MP.tube(api,[[0.45,R-e+0.0,0],[0.8,R-e+0.35,0],[1.4,R-e+0.6,0]],0.12,pm(0xe03131,0.45));scene.add(reg("port",exP));
+  const spM=new THREE.MeshBasicMaterial({color:0xfff3bf});spM.userData.keep=true;const sparks=[];
+  for(const a of[rad(250),rad(290)]){const p=H(a),g=new THREE.Group();g.position.set(p[0],p[1],0);g.rotation.z=a-Math.PI/2;const pl=cyl(0.05,0.05,0.4,mat(0xf1f3f5));pl.position.y=-0.2;g.add(reg("plug",pl));scene.add(g);
+   const s=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),spM);s.position.set(p[0]*0.97,p[1]*0.97,0);scene.add(s);sparks.push(s)}
+  // Buồng khí
+  const cm=[0,1,2].map(()=>{const m=new THREE.MeshStandardMaterial({color:0x4dabf7,transparent:true,opacity:0.55,side:THREE.DoubleSide});m.userData.keep=true;const me=new THREE.Mesh(new THREE.BufferGeometry(),m);scene.add(me);return me});
+  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
+  return{labels:[{k:"rotor",t:"Rôto",p:()=>V3(rotor.position.x,rotor.position.y+0.2,0.3)},{k:"house",t:"Vỏ epitrochoid",p:()=>V3(-1.25,-0.6,0.3)},{k:"shaft",t:"Trục lệch tâm",p:()=>V3(0,0.25,1.2)},{k:"port",t:"Cửa nạp",p:()=>V3(-1.0,R-e+1.0,0)},{k:"port",t:"Cửa thải",p:()=>V3(1.35,R-e+0.75,0)},{k:"plug",t:"Bugi",p:()=>V3(0,-(R-e)-0.55,0)},{k:"gear",t:"Bánh răng định pha",p:()=>V3(0.1,-0.15,0.45)}],
+   tick:(dt,S)=>{if(S.play>0){S.ang=(S.ang+S.play*360*dt)%1080;api._acc=(api._acc||0)+dt;if(api._acc>0.15){api._acc=0;api.refresh()}}
+    const th=rad(S.ang);rotor.position.set(e*Math.cos(th),e*Math.sin(th),0);rotor.rotation.z=th/3;shaft.rotation.z=th;
+    let spark=false;cm.forEach((me,k)=>{const c=chamber(th,k,40),sh=new THREE.Shape(c.pts.map(p=>new THREE.Vector2(p[0],p[1])));
+     me.geometry.dispose();me.geometry=new THREE.ExtrudeGeometry(sh,{depth:D-0.06,bevelEnabled:false});me.geometry.translate(0,0,-(D-0.06)/2);
+     const ph=phase(c.psi);me.material.color.set(ph[1]);const hot=c.psi>=IGN&&c.psi<IGN+25;me.material.emissive.setHex(hot?0xff5a00:0);me.material.emissiveIntensity=hot?0.6:0;if(c.psi>=IGN&&c.psi<IGN+8)spark=true});
+    sparks.forEach(s=>s.visible=spark)}};
+ }});
+
+}
+</script>
+</body>
+</html>
