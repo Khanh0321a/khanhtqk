@@ -289,17 +289,17 @@ MP.lesson({
    g.add(new THREE.Mesh(ex(rrS(w-2*t,h-2*t,Math.max(0.01,rc-t)),d-2*t),mat(cI,{clippingPlanes:CP,side:THREE.BackSide,roughness:0.9})));
    const fr=rrS(w,h,rc);fr.holes.push(rrS(w-2*t,h-2*t,Math.max(0.01,rc-t),THREE.Path));
    const rim=edge(new THREE.Mesh(new THREE.ShapeGeometry(fr,24),mat(0x59606a,{roughness:0.6})),20);rim.position.z=0.001;g.add(rim);return g};
-  const inPts=[[-0.16,D+0.1,0],[-0.4,D+0.3,0],[-0.95,D+0.45,0],[-1.35,D+0.1,0],[-1.5,1.1,0],[-1.55,0.35,0]];
+  const inPts=[[-0.16,D+0.1,0],[-0.4,D+0.3,0],[-0.95,D+0.45,0],[-1.3,D+0.46,0],[-1.5,D+0.46,0]]; /* ống nạp gần nằm ngang, cùng độ cao xu-páp nạp */
   scene.add(reg("ports",cutPipe(inPts,0.11,0x4f95d6,0xc6def4,0x2f73b8)));
   const exPts=[[0.16,D+0.1,0],[0.45,D+0.32,0],[1.0,D+0.55,0],[1.5,D+0.2,0],[1.68,1.3,0],[1.7,0.75,0]];
   scene.add(reg("ports",cutPipe(exPts,0.1,0xc8361e,0xeab8a6,0x962512)));
   // Lọc gió: hộp cắt đôi, lõi lọc giấy xếp nếp bên trong
-  const air=cutBox(0.75,0.62,0.6,-1.55,0.05,0x3d4248,0xd9d2c4,0.14);scene.add(air);
+  const air=cutBox(0.75,0.62,0.6,-1.9,D+0.36,0x3d4248,0xd9d2c4,0.14);scene.add(air);
   const pleatM=mat(0xe0a93a,{roughness:0.7});for(let i=0;i<12;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.012,0.5),pleatM);f.position.set(-0.29+i*0.053,-0.06,-0.29);f.rotation.z=i%2?0.95:-0.95;air.add(f)}
   const frame=new THREE.Mesh(new THREE.BoxGeometry(0.68,0.025,0.52),M.dark);frame.position.set(0,-0.115,-0.29);air.add(frame);const frame2=frame.clone();frame2.position.y=-0.005;air.add(frame2);
   for(let i=0;i<5;i++){const sl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.015,0.4),M.dark);sl.position.set(-0.2+i*0.1,0.315,-0.3);air.add(sl)}
   // cổ hút gió: không khí ngoài trời vào từ góc dưới bên trái, đi dưới lõi lọc
-  scene.add(reg("filter",cutPipe([[-1.89,-0.17],[-2.08,-0.19],[-2.22,-0.32],[-2.25,-0.52]],0.075,0x4f95d6,0xc6def4,0x2f73b8)));
+  scene.add(reg("filter",cutPipe([[-2.24,D+0.14],[-2.43,D+0.12],[-2.57,D-0.01],[-2.6,D-0.21]],0.075,0x4f95d6,0xc6def4,0x2f73b8)));
   reg("filter",air);
   // Bộ giảm thanh: hộp cắt đôi, các vách ngăn và ống đục lỗ
   const muf=cutBox(0.95,0.6,0.6,1.95,0.45,0x3d4248,0xd9d2c4,0.28);scene.add(muf);
@@ -325,9 +325,9 @@ MP.lesson({
   const dotM=fill=>{const m=new THREE.SpriteMaterial({map:dotTex(fill),transparent:true,depthTest:false,depthWrite:false});m.userData.keep=true;return m};
   const dot=(m,sz)=>{const o=new THREE.Sprite(m);o.scale.set(sz,sz,1);o.renderOrder=40;o.visible=false;scene.add(o);return o};
   const mAir=dotM("#cfe9ff"),mMix=dotM("#7fb6ee"),mFuel=dotM("#ffd23f"),mHot=dotM("#ff9b4a"),mBurn=dotM("#a39188");
-  const curIn=new THREE.CatmullRomCurve3([[-2.25,-0.62],[-2.23,-0.34],[-2.08,-0.19],[-1.86,-0.16],[-1.62,-0.14],[-1.55,0.0],[-1.55,0.22],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal");
+  const curIn=new THREE.CatmullRomCurve3([[-2.6,D-0.31],[-2.58,D-0.03],[-2.43,D+0.12],[-2.2,D+0.15],[-1.98,D+0.18],[-1.86,D+0.36],[-1.7,D+0.46],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal");
   const curEx=new THREE.CatmullRomCurve3([[0.04,D-0.22],[0.11,D-0.03],...exPts,[1.72,0.55],[1.84,0.42],[2.03,0.5],[2.22,0.4],[2.4,0.46],[2.77,0.48],[3.15,0.55]].map(V),false,"centripetal");
-  const UINJ=1-(1-0.86)*new THREE.CatmullRomCurve3([[-1.55,-0.14],[-1.55,0.22],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal").getLength()/curIn.getLength(); // sau kim phun: hỗn hợp
+  let UINJ=0.8;{let bd=9;for(let i=0;i<=400;i++){const p=curIn.getPointAt(i/400),dd=Math.abs(p.x+0.98)+Math.abs(p.y-D-0.45);if(dd<bd){bd=dd;UINJ=i/400}}} // sau kim phun: hỗn hợp
   const DI=Array.from({length:56},(o,i)=>({s:dot(mAir,0.05),u:i/56,j:rnd(-0.045,0.045)}));
   const DE=Array.from({length:70},()=>({s:dot(mHot,0.052),u:0,on:false,j:rnd(-0.04,0.04)}));
   const DF=Array.from({length:16},(o,i)=>({s:dot(mFuel,0.032),u:i/16,j:(i%5-2)}));
@@ -343,9 +343,9 @@ MP.lesson({
     {k:"cam",t:"Trục cam",p:()=>V3(cI.x-0.2,cI.y+0.25,0.3)},
     {k:"plug",t:"Bugi",p:()=>V3(0.1,D+1.4,0)},
     {k:"inj",t:"Kim phun",p:()=>Wp(inj).add(V3(-0.15,0.2,0))},
-    {k:"ports",t:"Đường nạp",p:()=>V3(-1.25,D+0.5,0.1)},
+    {k:"ports",t:"Đường nạp",p:()=>V3(-1.3,D+0.68,0.1)},
     {k:"ports",t:"Ống thải",p:()=>V3(1.35,D+0.6,0.1)},
-    {k:"filter",t:"Lọc gió",p:()=>V3(-1.55,-0.4,0.3)},
+    {k:"filter",t:"Lọc gió",p:()=>V3(-1.9,D-0.08,0.3)},
     {k:"muffler",t:"Bộ giảm thanh",p:()=>V3(2.2,0.85,0.3)},
     {k:"cool",t:"Áo nước",p:()=>V3(BR+0.12,D-0.3,0.05)},
     {k:"oil",t:"Các-te dầu",p:()=>V3(0.5,-0.8,0.05)}],
