@@ -169,7 +169,6 @@ MP.lesson({
   const panS=new THREE.Shape();panS.moveTo(-0.82,YB);panS.lineTo(-0.82,-0.76);panS.absarc(-0.62,-0.76,0.2,Math.PI,1.5*Math.PI,false);panS.lineTo(0.62,-0.96);panS.absarc(0.62,-0.76,0.2,1.5*Math.PI,TAU,false);panS.lineTo(0.82,YB);
   panS.lineTo(0.745,YB);panS.lineTo(0.745,-0.75);panS.absarc(0.605,-0.75,0.14,0,-0.5*Math.PI,true);panS.lineTo(-0.605,-0.89);panS.absarc(-0.605,-0.75,0.14,1.5*Math.PI,Math.PI,true);panS.lineTo(-0.745,YB);panS.closePath();
   const panG=new THREE.ExtrudeGeometry(panS,{depth:-ZB,bevelEnabled:false,curveSegments:24});panG.translate(0,0,ZB);scene.add(reg("oil",edge(new THREE.Mesh(panG,M.body),35)));
-  const lipM=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.04,-ZB),M.dark);lipM.position.set(0,YB-0.02,ZB/2);scene.add(lipM);
   const OL=-0.7,oS=new THREE.Shape();oS.moveTo(-0.744,OL);for(let i=1;i<=40;i++)oS.lineTo(-0.744+i/40*1.488,OL);
   oS.lineTo(0.744,-0.75);oS.absarc(0.605,-0.75,0.139,0,-0.5*Math.PI,true);oS.lineTo(-0.605,-0.889);oS.absarc(-0.605,-0.75,0.139,1.5*Math.PI,Math.PI,true);oS.closePath();
   const oilG=new THREE.ExtrudeGeometry(oS,{depth:-ZB-0.04,bevelEnabled:false,curveSegments:20});oilG.translate(0,0,ZB+0.04);
