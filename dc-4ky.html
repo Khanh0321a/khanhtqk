@@ -154,17 +154,18 @@ MP.lesson({
   const zcyl=(rad,len,m,seg=40)=>{const c=cyl(rad,rad,len,m,seg);c.rotation.x=Math.PI/2;return c};
   // ---------- Thân máy cắt đôi (mặt cắt ở z = 0) ----------
   const W1=0.82,YB=-0.35;
-  for(const s of[-1,1]){const P=[[s*BR,DECK],[s*W1,DECK],[s*W1,YB],[s*0.74,YB],[s*0.74,0.7],[s*BR,0.8]].map(p=>s<0?p:p);const pts=s<0?P.reverse():P;
+  for(const s of[-1,1]){const P=[[s*BR,DECK],[s*(BR+0.07),DECK],[s*(BR+0.07),1.25],[s*(BR+0.17),1.25],[s*(BR+0.17),DECK],[s*W1,DECK],[s*W1,YB],[s*0.74,YB],[s*0.74,0.7],[s*BR,0.8]].map(p=>s<0?p:p);const pts=s<0?P.reverse():P;
    const hole=[[s*(BR+0.07),1.25],[s*(BR+0.17),1.25],[s*(BR+0.17),DECK-0.08],[s*(BR+0.07),DECK-0.08]];
-   scene.add(reg("block",edge(slab(pts,[s<0?hole:hole.slice().reverse()],M.body))));
-   const t=new THREE.Mesh(new THREE.BoxGeometry(0.1,DECK-0.08-1.25,0.05),M.teal);t.position.set(s*(BR+0.12),(DECK-0.08+1.25)/2,-0.06);scene.add(reg("cool",t));
+   scene.add(reg("block",edge(slab(pts,[],M.body)))); // khe áo nước hở lên mặt máy, thông qua lỗ gioăng lên nắp máy
+   const t=new THREE.Mesh(new THREE.BoxGeometry(0.1,DECK+0.15-1.25,0.05),M.teal);t.position.set(s*(BR+0.12),(DECK+0.15+1.25)/2,-0.06);scene.add(reg("cool",t));
    for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.5,0.04),M.dark);f.position.set(s*(W1-0.08-i*0.07),0.1,-0.03);scene.add(f)}}
   const back=new THREE.Mesh(new THREE.BoxGeometry(2*W1,DECK-YB,0.04),M.body);back.position.set(0,(DECK+YB)/2,ZB+0.02);scene.add(back);
   // Nắp máy cắt đôi
-  const D=DECK,HP=[[-0.86,D],[-BR,D],[-0.17,D+0.11],[0.17,D+0.11],[BR,D],[0.86,D],[0.86,D+0.95],[0.72,D+0.95],[0.72,D+0.62],[0.3,D+0.42],[-0.3,D+0.42],[-0.72,D+0.62],[-0.72,D+0.95],[-0.86,D+0.95]]; // bỏ nắp đậy trục cam phía trên để vấu cam quay tự do, nhìn rõ
+  const D=DECK,HP=[[-0.86,D],[-BR-0.17,D],[-BR-0.17,D+0.15],[-BR-0.07,D+0.15],[-BR-0.07,D],[-BR,D],[-0.17,D+0.11],[0.17,D+0.11],[BR,D],[BR+0.07,D],[BR+0.07,D+0.15],[BR+0.17,D+0.15],[BR+0.17,D],[0.86,D],[0.86,D+0.95],[0.72,D+0.95],[0.72,D+0.62],[0.3,D+0.42],[-0.3,D+0.42],[-0.72,D+0.62],[-0.72,D+0.95],[-0.86,D+0.95]]; // bỏ nắp đậy trục cam phía trên để vấu cam quay tự do, nhìn rõ
   const HH=[[-0.72,D+0.62],[-0.3,D+0.42],[0.3,D+0.42],[0.72,D+0.62],[0.56,D+1.44],[-0.56,D+1.44]].reverse();
   scene.add(reg("block",edge(slab(HP,[],M.body))));
-  const gasket=new THREE.Mesh(new THREE.BoxGeometry(2*W1,0.025,0.6),mat(0xc0392b,{roughness:0.6}));gasket.position.set(0,D,-0.3);scene.add(gasket);
+  // gioăng mặt máy: có lỗ xi-lanh và lỗ thông nước làm mát giữa thân máy và nắp máy
+  const gkM=mat(0xc0392b,{roughness:0.6});for(const s of[-1,1])for(const[a,b]of[[BR,BR+0.07],[BR+0.17,W1]]){const g=new THREE.Mesh(new THREE.BoxGeometry(b-a,0.025,0.6),gkM);g.position.set(s*(a+b)/2,D,-0.3);scene.add(g)}
   // Các-te dầu cắt đôi: đáy bo tròn, dầu bôi trơn chiếm phần dưới, mặt dầu gợn sóng nhẹ
   const panS=new THREE.Shape();panS.moveTo(-0.82,YB);panS.lineTo(-0.82,-0.76);panS.absarc(-0.62,-0.76,0.2,Math.PI,1.5*Math.PI,false);panS.lineTo(0.62,-0.96);panS.absarc(0.62,-0.76,0.2,1.5*Math.PI,TAU,false);panS.lineTo(0.82,YB);
   panS.lineTo(0.745,YB);panS.lineTo(0.745,-0.75);panS.absarc(0.605,-0.75,0.14,0,-0.5*Math.PI,true);panS.lineTo(-0.605,-0.89);panS.absarc(-0.605,-0.75,0.14,1.5*Math.PI,Math.PI,true);panS.lineTo(-0.745,YB);panS.closePath();
