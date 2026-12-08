@@ -183,9 +183,10 @@ MP.lesson({
   // ---------- Trục khuỷu ----------
   const crank=new THREE.Group();scene.add(crank);
   [[ZB-0.02,-0.27]].forEach(([z0,z1])=>{const j=zcyl(0.22,z1-z0,M.crank);j.position.z=(z0+z1)/2;crank.add(reg("crank",j))});
-  const web=new THREE.Shape(),a1=200*D2R,a2=340*D2R,CW=0.64;
-  web.moveTo(CW*Math.cos(a1),CW*Math.sin(a1));web.absarc(0,0,CW,a1,a2,false);web.lineTo(0.3,R);web.absarc(0,R,0.3,0,Math.PI,false);web.closePath();
-  for(const z of[-0.19,0.19]){const w=extr(web,0.12,M.crank,0.015);w.position.z=z;crank.add(reg("crank",edge(w,40)))}
+  const web=new THREE.Shape(),a1=200*D2R,a2=340*D2R,CW=0.56;
+  web.moveTo(CW*Math.cos(a1),CW*Math.sin(a1));web.absarc(0,0,CW,a1,a2,false);web.lineTo(0.26,R);web.absarc(0,R,0.26,0,Math.PI,false);web.closePath();
+  // mặt cắt bỏ nửa trước: chỉ còn má khuỷu phía sau, thấy rõ chốt khuỷu và đầu to thanh truyền
+  for(const z of[-0.19]){const w=extr(web,0.12,M.crank,0.015);w.position.z=z;crank.add(reg("crank",edge(w,40)))}
   const cp=zcyl(0.19,0.26,M.crank);cp.position.y=R;crank.add(reg("crank",cp));
   // ---------- Thanh truyền ----------
   const rodG=new THREE.Group();scene.add(rodG);
@@ -304,7 +305,7 @@ MP.lesson({
    labels:[
     {k:"piston",t:"Piston",p:()=>V3(0.55,piston.position.y+0.05,0.4)},
     {k:"rod",t:"Thanh truyền",p:()=>rodG.localToWorld(V3(0.25,L*0.45,0.1))},
-    {k:"crank",t:"Trục khuỷu",p:()=>V3(0.55,-0.45,0.45)},
+    {k:"crank",t:"Trục khuỷu",p:()=>V3(-0.5,-0.3,0.3)},
     {k:"vin",t:"Xu-páp nạp",p:()=>vIn.g.localToWorld(V3(-0.05,0.3,0.15))},
     {k:"vex",t:"Xu-páp thải",p:()=>vEx.g.localToWorld(V3(0.12,0.3,0.15))},
     {k:"cam",t:"Trục cam",p:()=>V3(cI.x-0.2,cI.y+0.25,0.3)},
