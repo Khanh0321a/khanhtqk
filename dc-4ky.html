@@ -133,13 +133,13 @@ MP.lesson({
   return{V,p,st,
    kpis:[["Góc trục khuỷu",MP.fmt(a)+"°"],["Hành trình",st[0]],["Piston cách ĐCT",MP.fmt(drop(a),1)+" mm"],["Vận tốc piston",MP.fmt(Math.abs(vp),1)+" m/s"],["Thể tích xi-lanh",MP.fmt(V)+" cm³"],["Áp suất",MP.fmt(p,1)+" bar"],["Áp suất lớn nhất",MP.fmt(c.pmax)+" bar ở "+MP.fmt(c.amax-360)+"° sau ĐCT",c.knock],["Công chỉ thị / chu trình",MP.fmt(c.W)+" J"],["Áp suất chỉ thị TB",MP.fmt(imep,1)+" bar"],["Công suất chỉ thị (4 xi-lanh)",MP.fmt(Pi,1)+" kW"]].concat(c.knock?[["Cảnh báo","Đánh lửa quá sớm: dễ kích nổ",true]]:[]),
    readout:`<b>${MP.fmt(a)}°</b> · ${st[0]}<br>p ${MP.fmt(p,1)} bar · V ${MP.fmt(V)} cm³`}},
- hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:1.0,env:0.5,sun:2.4},
+ hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:0.88,env:0.42,sun:2.5},
  build:api=>{
   const{THREE,scene,mat,reg,cyl}=api;const K=0.01,TAU=MP.TAU,D2R=Math.PI/180;
   // Kích thước (1 đơn vị = 100 mm)
   const R=r*K,L=E.Lr*K,BR=E.B/2*K,CH=0.27,SK=0.21,DECK=(r+E.Lr)*K+CH+0.012,ZB=-0.6;
   // Bảng màu: thân máy than chì, nước làm mát xanh ngọc, nạp xanh, thải đỏ cam, dầu vàng
-  const C={body:0x3d4248,cut:0x4a5057,line:0x1e2226,teal:0x2b8f86,in:0x8cc4ee,ex:0xe2553a,oil:0xe6b23c,piston:0xd3d6d9,crank:0xb7bbc0,rod:0x9aa0a6,steel:0xc4c8cc,dark:0x2a2e33};
+  const C={body:0x3d4248,cut:0x4a5057,line:0x1e2226,teal:0x2b8f86,in:0x4f95d6,ex:0xc8361e,oil:0xe6b23c,piston:0xbfc4c9,crank:0x9da3aa,rod:0x858c94,steel:0xaab0b7,dark:0x2a2e33};
   const M={
    body:mat(C.body,{metalness:0.15,roughness:0.75}),piston:mat(C.piston,{metalness:0.35,roughness:0.45}),crank:mat(C.crank,{metalness:0.45,roughness:0.42}),
    rod:mat(C.rod,{metalness:0.45,roughness:0.45}),steel:mat(C.steel,{metalness:0.5,roughness:0.38}),dark:mat(C.dark,{metalness:0.3,roughness:0.6}),
@@ -289,16 +289,16 @@ MP.lesson({
    const fr=rrS(w,h,rc);fr.holes.push(rrS(w-2*t,h-2*t,Math.max(0.01,rc-t),THREE.Path));
    const rim=edge(new THREE.Mesh(new THREE.ShapeGeometry(fr,24),mat(0x59606a,{roughness:0.6})),20);rim.position.z=0.001;g.add(rim);return g};
   const inPts=[[-0.16,D+0.1,0],[-0.4,D+0.3,0],[-0.95,D+0.45,0],[-1.35,D+0.1,0],[-1.5,1.1,0],[-1.55,0.35,0]];
-  scene.add(reg("ports",cutPipe(inPts,0.11,0x8cc4ee,0xe3f1fb,0x6fa9d6)));
+  scene.add(reg("ports",cutPipe(inPts,0.11,0x4f95d6,0xc6def4,0x2f73b8)));
   const exPts=[[0.16,D+0.1,0],[0.45,D+0.32,0],[1.0,D+0.55,0],[1.5,D+0.2,0],[1.68,1.3,0],[1.7,0.75,0]];
-  scene.add(reg("ports",cutPipe(exPts,0.1,0xe2553a,0xf6d9cf,0xb8432e)));
+  scene.add(reg("ports",cutPipe(exPts,0.1,0xc8361e,0xeab8a6,0x962512)));
   // Lọc gió: hộp cắt đôi, lõi lọc giấy xếp nếp bên trong
   const air=cutBox(0.75,0.62,0.6,-1.55,0.05,0x3d4248,0xd9d2c4,0.14);scene.add(air);
   const pleatM=mat(0xe0a93a,{roughness:0.7});for(let i=0;i<12;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.012,0.5),pleatM);f.position.set(-0.29+i*0.053,-0.06,-0.29);f.rotation.z=i%2?0.95:-0.95;air.add(f)}
   const frame=new THREE.Mesh(new THREE.BoxGeometry(0.68,0.025,0.52),M.dark);frame.position.set(0,-0.115,-0.29);air.add(frame);const frame2=frame.clone();frame2.position.y=-0.005;air.add(frame2);
   for(let i=0;i<5;i++){const sl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.015,0.4),M.dark);sl.position.set(-0.2+i*0.1,0.315,-0.3);air.add(sl)}
   // cổ hút gió: không khí ngoài trời vào từ góc dưới bên trái, đi dưới lõi lọc
-  scene.add(reg("filter",cutPipe([[-1.89,-0.17],[-2.08,-0.19],[-2.22,-0.32],[-2.25,-0.52]],0.075,0x8cc4ee,0xe3f1fb,0x6fa9d6)));
+  scene.add(reg("filter",cutPipe([[-1.89,-0.17],[-2.08,-0.19],[-2.22,-0.32],[-2.25,-0.52]],0.075,0x4f95d6,0xc6def4,0x2f73b8)));
   reg("filter",air);
   // Bộ giảm thanh: hộp cắt đôi, các vách ngăn và ống đục lỗ
   const muf=cutBox(0.95,0.6,0.6,1.95,0.45,0x3d4248,0xd9d2c4,0.28);scene.add(muf);
@@ -306,7 +306,7 @@ MP.lesson({
   for(const bx of[-0.02,0.2]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.52,0.52),M.steel);b.position.set(bx,0,-0.3);muf.add(b)}
   for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.02,0.5),M.steel);l.position.set(-0.2,-0.18+i*0.09,-0.3);l.rotation.z=-0.35;muf.add(l)}
   for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.12,0.5),M.steel);l.position.set(0.3+i*0.05,0.12-i*0.04,-0.3);muf.add(l)}
-  reg("muffler",muf);scene.add(reg("muffler",cutPipe([[2.42,0.45],[2.8,0.48]],0.07,0xe2553a,0xf6d9cf,0xb8432e)));
+  reg("muffler",muf);scene.add(reg("muffler",cutPipe([[2.42,0.45],[2.8,0.48]],0.07,0xc8361e,0xeab8a6,0x962512)));
   const inj=new THREE.Group();inj.position.set(-0.8,D+0.66,0);inj.rotation.z=-0.95;scene.add(inj);
   // Kim phun kiểu Denso: thân nhựa xám, giắc điện chếch, gioăng cam ở đầu vào, ống thép và chụp đen ở đầu phun
   const injG=mat(0x8c9196,{roughness:0.6}),injS=mat(0xc2c6ca,{metalness:0.75,roughness:0.28}),injK=mat(0x1b1d20,{roughness:0.55});
