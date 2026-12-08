@@ -161,9 +161,9 @@ MP.lesson({
    for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.5,0.04),M.dark);f.position.set(s*(W1-0.08-i*0.07),0.1,-0.03);scene.add(f)}}
   const back=new THREE.Mesh(new THREE.BoxGeometry(2*W1,DECK-YB,0.04),M.body);back.position.set(0,(DECK+YB)/2,ZB+0.02);scene.add(back);
   // Nắp máy cắt đôi
-  const D=DECK,HP=[[-0.86,D],[-BR,D],[-0.17,D+0.11],[0.17,D+0.11],[BR,D],[0.86,D],[0.86,D+0.78],[0.62,D+1.55],[-0.62,D+1.55],[-0.86,D+0.78]];
+  const D=DECK,HP=[[-0.86,D],[-BR,D],[-0.17,D+0.11],[0.17,D+0.11],[BR,D],[0.86,D],[0.86,D+0.95],[0.72,D+0.95],[0.72,D+0.62],[0.3,D+0.42],[-0.3,D+0.42],[-0.72,D+0.62],[-0.72,D+0.95],[-0.86,D+0.95]]; // bỏ nắp đậy trục cam phía trên để vấu cam quay tự do, nhìn rõ
   const HH=[[-0.72,D+0.62],[-0.3,D+0.42],[0.3,D+0.42],[0.72,D+0.62],[0.56,D+1.44],[-0.56,D+1.44]].reverse();
-  scene.add(reg("block",edge(slab(HP,[HH],M.body))));
+  scene.add(reg("block",edge(slab(HP,[],M.body))));
   const gasket=new THREE.Mesh(new THREE.BoxGeometry(2*W1,0.025,0.6),mat(0xc0392b,{roughness:0.6}));gasket.position.set(0,D,-0.3);scene.add(gasket);
   // Các-te dầu cắt đôi: đáy bo tròn, dầu bôi trơn chiếm phần dưới, mặt dầu gợn sóng nhẹ
   const panS=new THREE.Shape();panS.moveTo(-0.82,YB);panS.lineTo(-0.82,-0.76);panS.absarc(-0.62,-0.76,0.2,Math.PI,1.5*Math.PI,false);panS.lineTo(0.62,-0.96);panS.absarc(0.62,-0.76,0.2,1.5*Math.PI,TAU,false);panS.lineTo(0.82,YB);
