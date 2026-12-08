@@ -83,13 +83,10 @@ MP.lesson({
  parts:[
   ["piston","Piston","Hợp kim nhôm, chuyển động tịnh tiến trong xi-lanh. Đỉnh piston cùng nắp máy tạo thành buồng cháy; các xéc-măng làm kín khí và gạt dầu."],
   ["rod","Thanh truyền","Nối chốt piston với chốt khuỷu. Đầu nhỏ chuyển động thẳng theo piston, đầu to quay theo trục khuỷu, nên thân thanh truyền vừa tịnh tiến vừa lắc."],
-  ["crank","Trục khuỷu và đối trọng","Đổi lực đẩy của piston thành mô-men quay. Đối trọng ở phía đối diện chốt khuỷu cân bằng khối lượng quay và tích năng lượng qua các hành trình không sinh công. Theo quy ước SAE J824, nhìn từ đầu trước động cơ (phía dẫn động cam, phía người xem trong mô hình) trục khuỷu quay theo chiều kim đồng hồ; nhìn từ phía bánh đà thì ngược chiều kim đồng hồ."],
+  ["crank","Trục khuỷu và đối trọng","Đổi lực đẩy của piston thành mô-men quay. Đối trọng ở phía đối diện chốt khuỷu cân bằng khối lượng quay và tích năng lượng qua các hành trình không sinh công. Trục khuỷu nằm trong các-te, phần dưới cùng là các-te dầu."],
   ["vin","Xu-páp nạp","Đĩa xu-páp lớn hơn xu-páp thải để nạp được nhiều. Được cam đẩy mở và lò xo xu-páp đóng lại."],
   ["vex","Xu-páp thải","Chịu nhiệt cao nhất trong động cơ vì khí cháy nóng đi qua nó. Mở trước ĐCD để xả bớt áp suất."],
   ["cam","Trục cam","Hai trục cam trên nắp máy (DOHC): một cho xu-páp nạp, một cho xu-páp thải. Trục khuỷu dẫn động trục cam bằng xích cam ở đầu trước động cơ (không vẽ để hình gọn), tỉ số 2:1: trục cam quay một vòng khi trục khuỷu quay hai vòng, mỗi vấu cam mở xu-páp đúng một lần trong một chu trình."],
-    ["pump","Bơm dầu kiểu bánh răng","Bánh răng trên đầu trục khuỷu dẫn động cặp bánh răng bơm ăn khớp ngoài. Dầu bị kẹp trong rãnh răng, đi vòng theo vỏ bơm từ phía hút sang phía đẩy: bơm hút dầu từ các-te qua lưới lọc rồi đẩy lên đường dầu chính. Nhiều động cơ dùng bơm kiểu rô-to lắp ngay đầu trục khuỷu; bài vẽ bơm bánh răng để dễ thấy nguyên lý."],
-  ["bal","Trục cân bằng (minh họa)","Hai trục có khối lệch tâm, quay gấp đôi tốc độ trục khuỷu và ngược chiều nhau. Lực ngang của hai khối triệt tiêu nhau, còn lực dọc tổng hợp ngược pha với lực quán tính cấp 2 của động cơ 4 xi-lanh thẳng hàng, giúp máy êm hơn. Không phải động cơ nào cũng có; bài vẽ thêm để minh họa, cần đối chiếu tài liệu của động cơ cụ thể."],
-  ["fly","Bánh đà và vành răng khởi động","Bánh đà ở đuôi trục khuỷu, tích động năng để trục khuỷu quay đều qua các hành trình không sinh công. Vành răng ép trên bánh đà ăn khớp với bánh răng nhỏ của máy khởi động khi khởi động; khi động cơ đã nổ, bánh răng khởi động tách ra (như trong mô hình)."],
   ["plug","Bugi","Tạo tia lửa điện cao áp (khoảng 20–35 kV) giữa hai điện cực để châm cháy hỗn hợp nén, ở thời điểm do ECU tính."],
   ["inj","Kim phun","Phun đa điểm: mỗi xi-lanh một kim phun, phun xăng vào đường nạp ngay trước xu-páp nạp. Xăng hòa với không khí rồi vào xi-lanh khi xu-páp nạp mở."],
   ["ports","Đường nạp và đường thải","Đường nạp (xanh) dẫn hỗn hợp vào; đường thải (đỏ) dẫn khí cháy ra ống xả."],
@@ -104,7 +101,7 @@ MP.lesson({
   ["Trùng điệp xu-páp","Quanh ĐCT cuối kỳ thải, xu-páp thải chưa kịp đóng thì xu-páp nạp đã mở. Dòng khí thải đang chạy ra kéo theo hỗn hợp mới vào, làm sạch buồng cháy.",{ang:716,play:0},"ports"],
   ["Dòng khí nạp và khí thải","Cho động cơ chạy chậm và theo dõi các hạt: trong kỳ nạp, hạt không khí đi từ lọc gió qua đường nạp, nhận xăng ở kim phun rồi vào xi-lanh; trong kỳ thải, hạt khí cháy nóng đi qua xu-páp thải, ống thải, bộ giảm thanh rồi ra ngoài. Hạt chạy nhanh khi xu-páp mở lớn và dừng khi xu-páp đóng.",{play:0.12},"ports"],
   ["Trục cam quay chậm một nửa","Theo dõi vấu cam: trục khuỷu quay hai vòng thì trục cam mới quay một vòng, nên mỗi xu-páp chỉ mở một lần trong một chu trình.",{play:0.12},"cam"],
-  ["Bơm dầu và trục cân bằng","Bánh răng trên đầu trục khuỷu quay bơm dầu ở phía trước. Bên trong các-te, bánh răng lớn trên trục khuỷu kéo hai trục cân bằng quay gấp đôi và ngược chiều nhau; xoay mô hình xuống dưới để nhìn rõ. Xoay ra sau để thấy bánh đà và vành răng khởi động.",{play:0.12},"bal"],
+  ["Trục khuỷu và đối trọng","Thanh truyền đổi chuyển động lên xuống của piston thành chuyển động quay của trục khuỷu. Đối trọng luôn nằm phía đối diện chốt khuỷu; mỗi vòng quay nó lướt sát mặt dầu trong các-te. Trục khuỷu quay 2 vòng thì hoàn thành một chu trình 4 kỳ.",{play:0.12},"crank"],
   ["Đánh lửa quá sớm","Đánh lửa 38° trước ĐCT: áp suất tăng ngay khi piston còn đang đi lên, cản piston, công giảm và dễ kích nổ. Xem đồ thị p–V ở tab Điều khiển: vòng công nhỏ lại.",{ign:38,ang:350,play:0},"plug"]],
  controls:[
   {key:"ang",label:"Góc trục khuỷu",type:"range",min:0,max:719,step:1,unit:"°"},
@@ -168,47 +165,28 @@ MP.lesson({
   const HH=[[-0.72,D+0.62],[-0.3,D+0.42],[0.3,D+0.42],[0.72,D+0.62],[0.56,D+1.44],[-0.56,D+1.44]].reverse();
   scene.add(reg("block",edge(slab(HP,[HH],M.body))));
   const gasket=new THREE.Mesh(new THREE.BoxGeometry(2*W1,0.025,0.6),mat(0xc0392b,{roughness:0.6}));gasket.position.set(0,D,-0.3);scene.add(gasket);
-  // Các-te dầu cắt đôi
-  scene.add(reg("oil",edge(slab([[-0.8,YB],[0.8,YB],[0.8,-0.95],[-0.8,-0.95]],[[[-0.72,YB-0.06],[-0.72,-0.88],[0.72,-0.88],[0.72,YB-0.06]]],M.body))));
-  const oil=new THREE.Mesh(new THREE.BoxGeometry(1.44,0.22,0.56),mat(C.oil,{roughness:0.35,metalness:0.1}));oil.position.set(0,-0.77,-0.3);scene.add(reg("oil",oil));
+  // Các-te dầu cắt đôi: đáy bo tròn, dầu bôi trơn chiếm phần dưới, mặt dầu gợn sóng nhẹ
+  const panS=new THREE.Shape();panS.moveTo(-0.82,YB);panS.lineTo(-0.82,-0.76);panS.absarc(-0.62,-0.76,0.2,Math.PI,1.5*Math.PI,false);panS.lineTo(0.62,-0.96);panS.absarc(0.62,-0.76,0.2,1.5*Math.PI,TAU,false);panS.lineTo(0.82,YB);
+  panS.lineTo(0.745,YB);panS.lineTo(0.745,-0.75);panS.absarc(0.605,-0.75,0.14,0,-0.5*Math.PI,true);panS.lineTo(-0.605,-0.89);panS.absarc(-0.605,-0.75,0.14,1.5*Math.PI,Math.PI,true);panS.lineTo(-0.745,YB);panS.closePath();
+  const panG=new THREE.ExtrudeGeometry(panS,{depth:-ZB,bevelEnabled:false,curveSegments:24});panG.translate(0,0,ZB);scene.add(reg("oil",edge(new THREE.Mesh(panG,M.body),35)));
+  const lipM=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.04,-ZB),M.dark);lipM.position.set(0,YB-0.02,ZB/2);scene.add(lipM);
+  const OL=-0.7,oS=new THREE.Shape();oS.moveTo(-0.744,OL);for(let i=1;i<=40;i++)oS.lineTo(-0.744+i/40*1.488,OL);
+  oS.lineTo(0.744,-0.75);oS.absarc(0.605,-0.75,0.139,0,-0.5*Math.PI,true);oS.lineTo(-0.605,-0.889);oS.absarc(-0.605,-0.75,0.139,1.5*Math.PI,Math.PI,true);oS.closePath();
+  const oilG=new THREE.ExtrudeGeometry(oS,{depth:-ZB-0.04,bevelEnabled:false,curveSegments:20});oilG.translate(0,0,ZB+0.04);
+  const oilM=mat(0xf0a92e,{roughness:0.25,metalness:0.05});const oil=new THREE.Mesh(oilG,oilM);scene.add(reg("oil",oil));
+  const oP=oilG.attributes.position,oTop=[];for(let i=0;i<oP.count;i++)if(oP.getY(i)>OL-1e-4)oTop.push(i);
+  const oilE=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ShapeGeometry(oS),20),new THREE.LineBasicMaterial({color:0xb36b12}));oilE.position.z=0.001;scene.add(oilE);
+  const oEP=oilE.geometry.attributes.position,oETop=[];for(let i=0;i<oEP.count;i++)if(oEP.getY(i)>OL-1e-4)oETop.push(i);
+  // đốm sáng trên mặt cắt lớp dầu
+  for(let i=0;i<26;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(0.008+0.008*((i*7)%3),10),mat(0xffd27a,{roughness:0.4}));d.position.set(-0.68+((i*0.381)%1)*1.36,-0.86+((i*0.617)%1)*0.13,0.002);scene.add(d)}
+  let oilT=0;
   // ---------- Trục khuỷu ----------
   const crank=new THREE.Group();scene.add(crank);
-  [[-1.2,-0.27],[0.27,0.56]].forEach(([z0,z1])=>{const j=zcyl(0.22,z1-z0,M.crank);j.position.z=(z0+z1)/2;crank.add(reg("crank",j))});
+  [[ZB-0.02,-0.27]].forEach(([z0,z1])=>{const j=zcyl(0.22,z1-z0,M.crank);j.position.z=(z0+z1)/2;crank.add(reg("crank",j))});
   const web=new THREE.Shape(),a1=200*D2R,a2=340*D2R,CW=0.64;
   web.moveTo(CW*Math.cos(a1),CW*Math.sin(a1));web.absarc(0,0,CW,a1,a2,false);web.lineTo(0.3,R);web.absarc(0,R,0.3,0,Math.PI,false);web.closePath();
   for(const z of[-0.19,0.19]){const w=extr(web,0.12,M.crank,0.015);w.position.z=z;crank.add(reg("crank",edge(w,40)))}
   const cp=zcyl(0.19,0.26,M.crank);cp.position.y=R;crank.add(reg("crank",cp));
-  // ---------- Bánh răng: hàm vẽ bánh răng trụ răng thẳng, trục theo z ----------
-  const ZF=0.66,ZP=0.5,ZBL=-0.47;
-  const spur=(r,n,w,m,bore=0)=>{const mo=2*r/n,ra=r+mo,rf=r-1.25*mo,p=TAU/n,s=new THREE.Shape();
-   for(let i=0;i<n;i++){const a=i/n*TAU;[[rf,a-0.27*p],[ra,a-0.11*p],[ra,a+0.11*p],[rf,a+0.27*p]].forEach(([q,b],k)=>i||k?s.lineTo(q*Math.cos(b),q*Math.sin(b)):s.moveTo(q*Math.cos(b),q*Math.sin(b)))}
-   if(bore){const h=new THREE.Path();h.absarc(0,0,bore,0,TAU,true);s.holes.push(h)}return edge(extr(s,w,m,0.004),30)};
-  // ăn khớp: bánh 2 tâm theo hướng beta từ bánh 1, có rãnh răng đúng chỗ răng bánh 1
-  const mesh=(phi1,n1,n2,beta)=>beta+Math.PI+(n1/n2)*(beta-phi1)-Math.PI/n2;
-  const opd=spur(0.16,16,0.06,M.steel);opd.position.z=ZP;crank.add(reg("pump",opd));
-  const bdg=spur(0.44,44,0.07,M.steel,0.2);bdg.position.z=ZBL;crank.add(reg("bal",bdg));
-  // Bánh đà và vành răng khởi động (đuôi trục khuỷu)
-  const fly=new THREE.Group();fly.position.z=-1.15;crank.add(reg("fly",fly));
-  const fd=zcyl(0.74,0.08,M.dark,64);fly.add(fd);fly.add(spur(0.86,86,0.07,M.steel,0.72));
-  for(let i=0;i<6;i++){const b=zcyl(0.03,0.1,M.steel,12);b.position.set(0.3*Math.cos(i*TAU/6),0.3*Math.sin(i*TAU/6),0.02);fly.add(b)}
-  const stP=spur(0.1,10,0.09,M.steel);stP.position.set(0.96*Math.cos(200*D2R),0.96*Math.sin(200*D2R),-1.0);scene.add(reg("fly",stP));
-  const stB=zcyl(0.13,0.5,mat(0x2f3338,{metalness:0.3,roughness:0.5}));stB.position.set(stP.position.x,stP.position.y,-0.7);scene.add(reg("fly",stB));
-  // Trục cân bằng: 2 trục quay gấp đôi, ngược chiều nhau (minh họa)
-  const BAL=[{c:[-0.15,-0.643]},{c:[0.29,-0.643]}];
-  const wS=new THREE.Shape();wS.absarc(0,0,0.15,-Math.PI/2,Math.PI/2,false);wS.lineTo(0,-0.15);
-  BAL.forEach((b,i)=>{b.g=spur(0.22,22,0.07,M.steel,0.05);b.g.position.set(b.c[0],b.c[1],ZBL);scene.add(reg("bal",b.g));
-   const sh=zcyl(0.05,0.36,M.steel,24);sh.position.set(b.c[0],b.c[1],-0.45);scene.add(reg("bal",sh));
-   b.w=edge(extr(wS,0.1,mat(0x8a6d3b,{metalness:0.4,roughness:0.45}),0.006),30);b.w.position.set(b.c[0],b.c[1],-0.33);scene.add(reg("bal",b.w))});
-  // Bơm dầu bánh răng ăn khớp ngoài (phía trước, dưới trục khuỷu)
-  const front=new THREE.Group();scene.add(front);const FR=[];
-  const PA=[0.14,-0.2425],PB=[0.38,-0.2425];
-  const pgA=spur(0.12,12,0.06,M.steel),pgB=spur(0.12,12,0.06,M.steel);pgA.position.set(PA[0],PA[1],ZP);pgB.position.set(PB[0],PB[1],ZP);front.add(reg("pump",pgA),reg("pump",pgB));
-  const hs=new THREE.Shape();hs.absarc(PA[0],PA[1],0.16,Math.PI/2,1.5*Math.PI,false);hs.absarc(PB[0],PB[1],0.16,-Math.PI/2,Math.PI/2,false);hs.closePath();
-  const ph=edge(extr(hs,0.05,mat(0xc9a227,{metalness:0.35,roughness:0.5}),0.004),30);ph.position.z=ZP-0.07;front.add(reg("pump",ph));
-  const oilT=(pts,r)=>new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),60,r,12,false),mat(C.oil,{roughness:0.35}));
-  front.add(reg("pump",oilT([[0.26,-0.38,ZP-0.07],[0.3,-0.62,0.32],[0.3,-0.8,0.02],[0.32,-0.82,-0.25]],0.03)));
-  const strainer=zcyl(0.09,0.03,M.dark,24);strainer.rotation.set(0,0,0);strainer.position.set(0.32,-0.85,-0.27);strainer.rotation.x=0;front.add(reg("pump",strainer));
-  front.add(reg("pump",oilT([[0.52,-0.2,ZP-0.07],[0.68,0.0,0.36],[0.76,0.4,0.05]],0.025)));
   // ---------- Thanh truyền ----------
   const rodG=new THREE.Group();scene.add(rodG);
   const rs=new THREE.Shape(),bi=Math.atan2(0.27,0.13),sa=Math.atan2(-0.132,0.09);
@@ -277,23 +255,33 @@ MP.lesson({
     if(k<N){const b=4*k;I.push(b,b+1,b+4,b+1,b+5,b+4,b+2,b+3,b+6,b+3,b+7,b+6)}}
    const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.Float32BufferAttribute(P,3));rg.setIndex(I);rg.computeVertexNormals();
    g.add(new THREE.Mesh(rg,mat(cCut,{side:THREE.DoubleSide,roughness:0.6})));for(const a of ln)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),lineM));return g};
-  const cutBox=(w,h,d,x,y,cO,cI)=>{const g=new THREE.Group(),t=0.035;g.position.set(x,y,0);
-   g.add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(cO,{clippingPlanes:CP})));
-   const inner=new THREE.Mesh(new THREE.BoxGeometry(w-2*t,h-2*t,d-2*t),mat(cI,{clippingPlanes:CP,side:THREE.BackSide,roughness:0.9}));g.add(inner);
-   const fr=new THREE.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(p=>new THREE.Vector2(p[0],p[1])));
-   fr.holes.push(new THREE.Path([[-w/2+t,-h/2+t],[-w/2+t,h/2-t],[w/2-t,h/2-t],[w/2-t,-h/2+t]].map(p=>new THREE.Vector2(p[0],p[1]))));
-   const rim=edge(new THREE.Mesh(new THREE.ShapeGeometry(fr),mat(0x59606a,{roughness:0.6})),20);rim.position.z=0.001;g.add(rim);return g};
+  // hộp bo góc cắt đôi: vỏ ngoài, lòng trong và viền mặt cắt
+  const rrS=(w,h,r,P=THREE.Shape)=>{const s=new P(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0,false);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2,false);
+   s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI,false);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,1.5*Math.PI,false);return s};
+  const cutBox=(w,h,d,x,y,cO,cI,rc=0.12)=>{const g=new THREE.Group(),t=0.035;g.position.set(x,y,0);
+   const ex=(sh,dd)=>{const ge=new THREE.ExtrudeGeometry(sh,{depth:dd,bevelEnabled:false,curveSegments:24});ge.translate(0,0,-dd/2);return ge};
+   g.add(new THREE.Mesh(ex(rrS(w,h,rc),d),mat(cO,{clippingPlanes:CP,roughness:0.6})));
+   g.add(new THREE.Mesh(ex(rrS(w-2*t,h-2*t,Math.max(0.01,rc-t)),d-2*t),mat(cI,{clippingPlanes:CP,side:THREE.BackSide,roughness:0.9})));
+   const fr=rrS(w,h,rc);fr.holes.push(rrS(w-2*t,h-2*t,Math.max(0.01,rc-t),THREE.Path));
+   const rim=edge(new THREE.Mesh(new THREE.ShapeGeometry(fr,24),mat(0x59606a,{roughness:0.6})),20);rim.position.z=0.001;g.add(rim);return g};
   const inPts=[[-0.16,D+0.1,0],[-0.4,D+0.3,0],[-0.95,D+0.45,0],[-1.35,D+0.1,0],[-1.5,1.1,0],[-1.55,0.35,0]];
   scene.add(reg("ports",cutPipe(inPts,0.11,0x8cc4ee,0xe3f1fb,0x6fa9d6)));
   const exPts=[[0.16,D+0.1,0],[0.45,D+0.32,0],[1.0,D+0.55,0],[1.5,D+0.2,0],[1.68,1.3,0],[1.7,0.75,0]];
   scene.add(reg("ports",cutPipe(exPts,0.1,0xe2553a,0xf6d9cf,0xb8432e)));
   // Lọc gió: hộp cắt đôi, lõi lọc giấy xếp nếp bên trong
-  const air=cutBox(0.75,0.62,0.6,-1.55,0.05,0x3d4248,0xd9d2c4);scene.add(air);
-  const pleatM=mat(0xe0a93a,{roughness:0.7});for(let i=0;i<12;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.012,0.5),pleatM);f.position.set(-0.29+i*0.053,-0.08,-0.29);f.rotation.z=i%2?0.95:-0.95;air.add(f)}
+  const air=cutBox(0.75,0.62,0.6,-1.55,0.05,0x3d4248,0xd9d2c4,0.14);scene.add(air);
+  const pleatM=mat(0xe0a93a,{roughness:0.7});for(let i=0;i<12;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.012,0.5),pleatM);f.position.set(-0.29+i*0.053,-0.06,-0.29);f.rotation.z=i%2?0.95:-0.95;air.add(f)}
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(0.68,0.025,0.52),M.dark);frame.position.set(0,-0.115,-0.29);air.add(frame);const frame2=frame.clone();frame2.position.y=-0.005;air.add(frame2);
+  for(let i=0;i<5;i++){const sl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.015,0.4),M.dark);sl.position.set(-0.2+i*0.1,0.315,-0.3);air.add(sl)}
+  // cổ hút gió: không khí ngoài trời vào từ góc dưới bên trái, đi dưới lõi lọc
+  scene.add(reg("filter",cutPipe([[-1.89,-0.17],[-2.08,-0.19],[-2.22,-0.32],[-2.25,-0.52]],0.075,0x8cc4ee,0xe3f1fb,0x6fa9d6)));
   reg("filter",air);
   // Bộ giảm thanh: hộp cắt đôi, các vách ngăn và ống đục lỗ
-  const muf=cutBox(0.95,0.6,0.6,1.95,0.45,0x3d4248,0xd9d2c4);scene.add(muf);
-  for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.53,0.53),M.steel);b.position.set(-0.22+i*0.22,0,-0.3);muf.add(b)}
+  const muf=cutBox(0.95,0.6,0.6,1.95,0.45,0x3d4248,0xd9d2c4,0.28);scene.add(muf);
+  // hai vách ngăn chia 3 buồng; buồng đầu có các lá chắn nghiêng làm dội và tiêu âm
+  for(const bx of[-0.02,0.2]){const b=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.52,0.52),M.steel);b.position.set(bx,0,-0.3);muf.add(b)}
+  for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.02,0.5),M.steel);l.position.set(-0.2,-0.18+i*0.09,-0.3);l.rotation.z=-0.35;muf.add(l)}
+  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.12,0.5),M.steel);l.position.set(0.3+i*0.05,0.12-i*0.04,-0.3);muf.add(l)}
   reg("muffler",muf);scene.add(reg("muffler",cutPipe([[2.42,0.45],[2.8,0.48]],0.07,0xe2553a,0xf6d9cf,0xb8432e)));
   const inj=new THREE.Group();inj.position.set(-0.8,D+0.66,0);inj.rotation.z=-0.95;scene.add(inj);
   inj.add(reg("inj",lathe([[0.001,-0.22],[0.02,-0.22],[0.035,-0.16],[0.045,-0.1],[0.05,0.15],[0.06,0.17],[0.06,0.25],[0.001,0.25]],mat(0x2f6fdb,{roughness:0.4}))));
@@ -304,10 +292,10 @@ MP.lesson({
   const dotM=fill=>{const m=new THREE.SpriteMaterial({map:dotTex(fill),transparent:true,depthTest:false,depthWrite:false});m.userData.keep=true;return m};
   const dot=(m,sz)=>{const o=new THREE.Sprite(m);o.scale.set(sz,sz,1);o.renderOrder=40;o.visible=false;scene.add(o);return o};
   const mAir=dotM("#cfe9ff"),mMix=dotM("#7fb6ee"),mFuel=dotM("#ffd23f"),mHot=dotM("#ff9b4a"),mBurn=dotM("#a39188");
-  const curIn=new THREE.CatmullRomCurve3([[-1.55,-0.14],[-1.55,0.22],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal");
+  const curIn=new THREE.CatmullRomCurve3([[-2.25,-0.62],[-2.23,-0.34],[-2.08,-0.19],[-1.86,-0.16],[-1.62,-0.14],[-1.55,0.0],[-1.55,0.22],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal");
   const curEx=new THREE.CatmullRomCurve3([[0.04,D-0.22],[0.11,D-0.03],...exPts,[1.72,0.55],[1.84,0.42],[2.03,0.5],[2.22,0.4],[2.4,0.46],[2.77,0.48],[3.15,0.55]].map(V),false,"centripetal");
-  const UINJ=0.86; // sau kim phun: hỗn hợp
-  const DI=Array.from({length:44},(o,i)=>({s:dot(mAir,0.05),u:i/44,j:rnd(-0.045,0.045)}));
+  const UINJ=1-(1-0.86)*new THREE.CatmullRomCurve3([[-1.55,-0.14],[-1.55,0.22],...inPts.slice().reverse(),[-0.11,D-0.03],[-0.05,D-0.22]].map(V),false,"centripetal").getLength()/curIn.getLength(); // sau kim phun: hỗn hợp
+  const DI=Array.from({length:56},(o,i)=>({s:dot(mAir,0.05),u:i/56,j:rnd(-0.045,0.045)}));
   const DE=Array.from({length:70},()=>({s:dot(mHot,0.052),u:0,on:false,j:rnd(-0.04,0.04)}));
   const DF=Array.from({length:16},(o,i)=>({s:dot(mFuel,0.032),u:i/16,j:(i%5-2)}));
   let lastA=null,showI=0,spawn=0;
@@ -324,13 +312,10 @@ MP.lesson({
     {k:"inj",t:"Kim phun",p:()=>Wp(inj).add(V3(-0.15,0.2,0))},
     {k:"ports",t:"Đường nạp",p:()=>V3(-1.25,D+0.5,0.1)},
     {k:"ports",t:"Ống thải",p:()=>V3(1.35,D+0.6,0.1)},
-    {k:"filter",t:"Lọc gió",p:()=>V3(-1.55,-0.45,0.3)},
+    {k:"filter",t:"Lọc gió",p:()=>V3(-1.55,-0.4,0.3)},
     {k:"muffler",t:"Bộ giảm thanh",p:()=>V3(2.2,0.85,0.3)},
     {k:"cool",t:"Áo nước",p:()=>V3(BR+0.12,D-0.3,0.05)},
-    {k:"oil",t:"Các-te dầu",p:()=>V3(0.5,-0.62,0.05)},
-    {k:"pump",t:"Bơm dầu",p:()=>V3(0.72,-0.3,ZP)},
-    {k:"bal",t:"Trục cân bằng",p:()=>V3(-0.62,-0.9,-0.3)},
-    {k:"fly",t:"Bánh đà",p:()=>V3(1.05,-0.55,-1.15)}],
+    {k:"oil",t:"Các-te dầu",p:()=>V3(0.5,-0.8,0.05)}],
    update:()=>{},
    tick:(dt,S)=>{
     if(S.play>0){S.ang=(S.ang+S.play*360*Math.max(0,dt))%720;api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}}
@@ -352,17 +337,16 @@ MP.lesson({
     const lI=liftI(a)*K,lE=liftE(a)*K;
     vIn.mv.position.y=-lI;vIn.sg.scale.y=(0.4-lI)/0.4;vEx.mv.position.y=-lE;vEx.sg.scale.y=(0.4-lE)/0.4;
     for(const cm of cams){cm.gC.rotation.z=-t/2;cm.lobe.rotation.z=cm.off+cm.mid*D2R/2}
-    // bơm dầu và trục cân bằng
-    const phC=-t,phA=mesh(phC,16,12,Math.atan2(PA[1],PA[0]));pgA.rotation.z=phA;pgB.rotation.z=mesh(phA,12,12,0);
-    const b0=BAL[0],b1=BAL[1],p0=mesh(phC,44,22,Math.atan2(b0.c[1],b0.c[0]));b0.g.rotation.z=p0;b1.g.rotation.z=mesh(p0,22,22,0);
-    b0.w.rotation.z=-Math.PI/2+2*t;b1.w.rotation.z=-Math.PI/2-2*t;
+    // mặt dầu gợn nhẹ khi đối trọng quay qua
+    oilT+=Math.max(0,dt)*(1+4*S.play);const wv=x=>OL+0.012*Math.sin(9*x-3*oilT)+0.006*Math.sin(17*x+2*oilT+Math.cos(t));
+    for(const i of oTop)oP.setY(i,wv(oP.getX(i)));oP.needsUpdate=true;oilG.computeVertexNormals();for(const i of oETop)oEP.setY(i,wv(oEP.getX(i)));oEP.needsUpdate=true;
     // hạt khí nạp: tốc độ ∝ độ mở xu-páp × vận tốc piston; mờ dần khi xu-páp đóng
     let dA=lastA===null?0:a-lastA;if(dA<0)dA+=720;if(dA>90)dA=0;lastA=a;dA*=D2R;const ddt=Math.max(0,Math.min(dt,0.05));
     const fI=lI/(LIFT*K),fE=lE/(LIFT*K),vs=Math.abs(Math.sin(t));
     showI+=Math.sign((fI>0.06?1:0)-showI)*Math.min(Math.abs((fI>0.06?1:0)-showI),dA*3+ddt*0.5);
     mAir.opacity=mMix.opacity=showI;
     for(const d of DI){d.u=(d.u+dA*0.8*fI*(vs+0.08))%1;const q=curIn.getPointAt(d.u),tg=curIn.getTangentAt(d.u),f=Math.min(1,d.u*8)*Math.min(1,(1-d.u)*6);
-     d.s.position.set(q.x-tg.y*d.j*f,Math.max(q.y+tg.x*d.j*f,top+0.03),0.01);d.s.material=d.u>UINJ?mMix:mAir;d.s.visible=showI>0.01}
+     d.s.position.set(q.x-tg.y*d.j*f,Math.max(q.y+tg.x*d.j*f,q.x>-0.25?top+0.03:-9),0.01);d.s.material=d.u>UINJ?mMix:mAir;d.s.visible=showI>0.01}
     // hạt khí thải: phát ra khi xu-páp thải mở, chạy hết ống thải, qua bộ giảm thanh rồi ra ngoài
     const pE=Math.max(fE*(0.4+vs),0.55)*0.3*dA;spawn-=pE;
     if(fE>0.06&&spawn<=0){const d=DE.find(e=>!e.on);if(d){d.on=true;d.u=0;d.j=rnd(-0.04,0.04)}spawn=1/DE.length}
