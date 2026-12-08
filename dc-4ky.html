@@ -231,13 +231,21 @@ MP.lesson({
    const lobe=edge(extr(lobeShape,0.14,M.steel,0.01),40);gC.add(reg("cam",lobe));
    cams.push({gC,lobe,off:Math.atan2(-dir.y,-dir.x),mid:s<0?(IVO+IVC)/2:(EVO+EVC)/2,c})}
   const cI=cams[0].c,cE=cams[1].c;
+  // Gá đỡ trục cam: chân đỡ đúc liền nắp máy + nắp ổ trục bắt 2 bu lông, đặt phía sau vấu cam
+  const capM=mat(0x5a6068,{metalness:0.35,roughness:0.5}),boltM=mat(0x23262a,{metalness:0.5,roughness:0.4});
+  for(const cm of cams)for(const z of[-0.3,-0.72]){const c=cm.c,y0=D+0.5,h=c.y-y0;
+   const ped=edge(new THREE.Mesh(new THREE.BoxGeometry(0.34,h,0.1),M.body),30);ped.position.set(c.x,y0+h/2,z);scene.add(reg("cam",ped));
+   const cs=new THREE.Shape();cs.moveTo(-0.17,0);cs.lineTo(0.17,0);cs.lineTo(0.17,0.08);cs.absarc(0,0.08,0.17,0,Math.PI,false);cs.closePath();
+   const cap=edge(extr(cs,0.1,capM,0.006),30);cap.position.set(c.x,c.y,z);scene.add(reg("cam",cap));
+   for(const bx of[-0.125,0.125]){const b=cyl(0.018,0.018,0.2,boltM,10);b.position.set(c.x+bx,c.y+0.06,z);scene.add(reg("cam",b));
+    const hd=edge(cyl(0.034,0.034,0.035,boltM,6),20);hd.position.set(c.x+bx,c.y+0.175,z);scene.add(reg("cam",hd))}}
   // ---------- Bugi ----------
   const plug=new THREE.Group();plug.position.set(0,D+0.1,0);scene.add(plug);
   // Bugi: đầu cực, sứ cách điện có gân, lục giác, phần ren xoắn ốc, điện cực giữa và điện cực mát hình móc
-  const shellM=mat(0xc9ccd0,{metalness:0.75,roughness:0.3}),nickM=mat(0xa9adb2,{metalness:0.8,roughness:0.28}),ceraM=mat(0xf4f2ec,{roughness:0.3});
-  const shell=lathe([[0.001,-0.1],[0.052,-0.1],[0.052,0.12],[0.07,0.12],[0.07,0.135],[0.001,0.135]],shellM);plug.add(reg("plug",shell));
+  const shellM=mat(0xc9ccd0,{metalness:0.75,roughness:0.3}),nickM=mat(0xa9adb2,{metalness:0.8,roughness:0.28}),ceraM=mat(0xf4f2ec,{roughness:0.3}),thrM=mat(0xf1f3f5,{metalness:0.25,roughness:0.35}),bootM=mat(0x16181b,{roughness:0.55});
+  const shell=lathe([[0.001,-0.1],[0.052,-0.1],[0.052,0.12],[0.07,0.12],[0.07,0.135],[0.001,0.135]],thrM);plug.add(reg("plug",shell));
   const thr=[];for(let i=0;i<=240;i++){const u=i/240,a=u*TAU*9;thr.push(new THREE.Vector3(0.056*Math.cos(a),-0.095+u*0.2,0.056*Math.sin(a)))}
-  plug.add(reg("plug",new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(thr),480,0.0075,6,false),shellM)));
+  plug.add(reg("plug",new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(thr),480,0.0075,6,false),thrM)));
   const gsk=new THREE.Mesh(new THREE.TorusGeometry(0.066,0.009,8,40),nickM);gsk.rotation.x=Math.PI/2;gsk.position.y=0.124;plug.add(reg("plug",gsk));
   const hex=edge(cyl(0.088,0.088,0.11,shellM,6),20);hex.position.y=0.19;plug.add(reg("plug",hex));
   plug.add(reg("plug",lathe([[0.001,0.245],[0.072,0.245],[0.072,0.27],[0.05,0.29],[0.001,0.29]],shellM)));
@@ -246,6 +254,8 @@ MP.lesson({
   cP.push([0.044,1.26],[0.03,1.28],[0.001,1.28]);plug.add(reg("plug",lathe(cP,ceraM)));
   const tS=cyl(0.016,0.016,0.08,nickM,16);tS.position.y=1.31;plug.add(reg("plug",tS));
   const tN=lathe([[0.001,1.34],[0.033,1.34],[0.036,1.37],[0.033,1.4],[0.001,1.4]],nickM);plug.add(reg("plug",tN));
+  // chụp cao áp màu đen trùm đầu bugi (nối với bô-bin)
+  plug.add(reg("plug",lathe([[0.001,1.62],[0.05,1.62],[0.066,1.58],[0.07,1.45],[0.066,1.42],[0.072,1.3],[0.068,0.62],[0.06,0.58],[0.001,0.58]],bootM)));
   const ce=cyl(0.009,0.009,0.05,nickM,12);ce.position.y=-0.125;plug.add(reg("plug",ce));
   const gA=new THREE.Mesh(new THREE.BoxGeometry(0.024,0.06,0.03),nickM);gA.position.set(0.04,-0.13,0);plug.add(reg("plug",gA));
   const gB=new THREE.Mesh(new THREE.BoxGeometry(0.064,0.02,0.03),nickM);gB.position.set(0.016,-0.165,0);plug.add(reg("plug",gB));
