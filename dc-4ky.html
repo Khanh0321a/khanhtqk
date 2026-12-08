@@ -144,7 +144,7 @@ MP.lesson({
    body:mat(C.body,{metalness:0.15,roughness:0.75}),piston:mat(C.piston,{metalness:0.35,roughness:0.45}),crank:mat(C.crank,{metalness:0.45,roughness:0.42}),
    rod:mat(C.rod,{metalness:0.45,roughness:0.45}),steel:mat(C.steel,{metalness:0.5,roughness:0.38}),dark:mat(C.dark,{metalness:0.3,roughness:0.6}),
    teal:mat(C.teal,{metalness:0.1,roughness:0.6}),in:mat(C.in,{metalness:0.1,roughness:0.5}),ex:mat(C.ex,{metalness:0.1,roughness:0.5}),
-   inV:mat(0xb9cde3,{metalness:0.5,roughness:0.35}),exV:mat(0xd7b49a,{metalness:0.5,roughness:0.4})};
+   spring:mat(0x1c1f23,{metalness:0.55,roughness:0.35}),inV:mat(0xb9cde3,{metalness:0.5,roughness:0.35}),exV:mat(0xd7b49a,{metalness:0.5,roughness:0.4})};
   const lineM=new THREE.LineBasicMaterial({color:C.line});
   const edge=(o,th=35)=>{o.traverse(m=>{if(m.isMesh){const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,th),lineM);m.add(e)}});return o};
   const lathe=(pts,m)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),64),m);
@@ -218,7 +218,7 @@ MP.lesson({
    const ret=cyl(0.075,0.06,0.025,M.steel,24);ret.position.y=0.9;mv.add(reg(key,ret));
    const tap=cyl(0.1,0.1,0.07,M.steel,32);tap.position.y=0.975;mv.add(reg("cam",edge(tap)));
    const pts=[];for(let i=0;i<=160;i++){const t=i/160;pts.push(new THREE.Vector3(0.068*Math.cos(t*TAU*6),t*0.4,0.068*Math.sin(t*TAU*6)))}
-   const sg=new THREE.Group();sg.position.y=0.5;sg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),320,0.011,8,false),M.steel));g.add(reg(key,sg));
+   const sg=new THREE.Group();sg.position.y=0.5;sg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),320,0.012,8,false),M.spring));g.add(reg(key,sg));
    return{g,mv,sg}};
   const vIn=mkValve(-1,M.inV,"vin",0.15),vEx=mkValve(1,M.exV,"vex",0.125);
   // Biên dạng cam = bao hình của mặt con đội phẳng, để độ nâng đúng bằng đồ thị (240° trục khuỷu = 120° trục cam)
@@ -233,8 +233,22 @@ MP.lesson({
   const cI=cams[0].c,cE=cams[1].c;
   // ---------- Bugi ----------
   const plug=new THREE.Group();plug.position.set(0,D+0.1,0);scene.add(plug);
-  plug.add(reg("plug",lathe([[0.001,-0.1],[0.03,-0.1],[0.035,-0.05],[0.06,-0.05],[0.06,0.12],[0.075,0.12],[0.075,0.22],[0.045,0.24],[0.04,1.35],[0.02,1.4],[0.001,1.4]],mat(0xeeeae2,{roughness:0.35}))));
-  const hex=cyl(0.085,0.085,0.1,M.dark,6);hex.position.y=0.17;plug.add(reg("plug",hex));const boot=cyl(0.07,0.07,0.25,M.dark,16);boot.position.y=1.5;plug.add(reg("plug",boot));
+  // Bugi: đầu cực, sứ cách điện có gân, lục giác, phần ren xoắn ốc, điện cực giữa và điện cực mát hình móc
+  const shellM=mat(0xc9ccd0,{metalness:0.75,roughness:0.3}),nickM=mat(0xa9adb2,{metalness:0.8,roughness:0.28}),ceraM=mat(0xf4f2ec,{roughness:0.3});
+  const shell=lathe([[0.001,-0.1],[0.052,-0.1],[0.052,0.12],[0.07,0.12],[0.07,0.135],[0.001,0.135]],shellM);plug.add(reg("plug",shell));
+  const thr=[];for(let i=0;i<=240;i++){const u=i/240,a=u*TAU*9;thr.push(new THREE.Vector3(0.056*Math.cos(a),-0.095+u*0.2,0.056*Math.sin(a)))}
+  plug.add(reg("plug",new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(thr),480,0.0075,6,false),shellM)));
+  const gsk=new THREE.Mesh(new THREE.TorusGeometry(0.066,0.009,8,40),nickM);gsk.rotation.x=Math.PI/2;gsk.position.y=0.124;plug.add(reg("plug",gsk));
+  const hex=edge(cyl(0.088,0.088,0.11,shellM,6),20);hex.position.y=0.19;plug.add(reg("plug",hex));
+  plug.add(reg("plug",lathe([[0.001,0.245],[0.072,0.245],[0.072,0.27],[0.05,0.29],[0.001,0.29]],shellM)));
+  const cP=[[0.001,-0.08],[0.03,-0.08],[0.038,0.0],[0.05,0.29],[0.052,0.3],[0.046,0.32],[0.044,0.95]];
+  for(let i=0;i<5;i++){const y=0.97+i*0.055;cP.push([0.044,y],[0.054,y+0.012],[0.054,y+0.03],[0.044,y+0.042])}
+  cP.push([0.044,1.26],[0.03,1.28],[0.001,1.28]);plug.add(reg("plug",lathe(cP,ceraM)));
+  const tS=cyl(0.016,0.016,0.08,nickM,16);tS.position.y=1.31;plug.add(reg("plug",tS));
+  const tN=lathe([[0.001,1.34],[0.033,1.34],[0.036,1.37],[0.033,1.4],[0.001,1.4]],nickM);plug.add(reg("plug",tN));
+  const ce=cyl(0.009,0.009,0.05,nickM,12);ce.position.y=-0.125;plug.add(reg("plug",ce));
+  const gA=new THREE.Mesh(new THREE.BoxGeometry(0.024,0.06,0.03),nickM);gA.position.set(0.04,-0.13,0);plug.add(reg("plug",gA));
+  const gB=new THREE.Mesh(new THREE.BoxGeometry(0.064,0.02,0.03),nickM);gB.position.set(0.016,-0.165,0);plug.add(reg("plug",gB));
   // Lớp vẽ phủ: luôn hiện trên mặt cắt (không bị che)
   const flat=(pts,c,ro,sc=1)=>{const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0]*sc,p[1]*sc)));const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,depthWrite:false,transparent:true});m.userData.keep=true;const o=new THREE.Mesh(new THREE.ShapeGeometry(sh),m);o.renderOrder=ro;return o};
   const starPts=[];for(let i=0;i<16;i++){const a=i/16*TAU+Math.PI/16,r0=i%2?0.04:0.1;starPts.push([r0*Math.cos(a),r0*Math.sin(a)])}
@@ -284,7 +298,15 @@ MP.lesson({
   for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.12,0.5),M.steel);l.position.set(0.3+i*0.05,0.12-i*0.04,-0.3);muf.add(l)}
   reg("muffler",muf);scene.add(reg("muffler",cutPipe([[2.42,0.45],[2.8,0.48]],0.07,0xe2553a,0xf6d9cf,0xb8432e)));
   const inj=new THREE.Group();inj.position.set(-0.8,D+0.66,0);inj.rotation.z=-0.95;scene.add(inj);
-  inj.add(reg("inj",lathe([[0.001,-0.22],[0.02,-0.22],[0.035,-0.16],[0.045,-0.1],[0.05,0.15],[0.06,0.17],[0.06,0.25],[0.001,0.25]],mat(0x2f6fdb,{roughness:0.4}))));
+  // Kim phun kiểu Denso: thân nhựa xám, giắc điện chếch, gioăng cam ở đầu vào, ống thép và chụp đen ở đầu phun
+  const injG=mat(0x8c9196,{roughness:0.6}),injS=mat(0xc2c6ca,{metalness:0.75,roughness:0.28}),injK=mat(0x1b1d20,{roughness:0.55});
+  inj.add(reg("inj",lathe([[0.001,0.13],[0.034,0.13],[0.034,0.245],[0.028,0.255],[0.001,0.255]],injG)));
+  for(const y of[0.2,0.232]){const o=new THREE.Mesh(new THREE.TorusGeometry(0.036,0.008,8,32),mat(y>0.22?0x2c6e6a:0xe8591a,{roughness:0.5}));o.rotation.x=Math.PI/2;o.position.y=y;inj.add(reg("inj",o))}
+  inj.add(reg("inj",lathe([[0.001,-0.04],[0.058,-0.04],[0.058,0.04],[0.046,0.06],[0.042,0.14],[0.001,0.14]],injG)));
+  const con=edge(new THREE.Mesh(new THREE.BoxGeometry(0.075,0.11,0.07),injG),30);con.position.set(-0.07,0.11,0);con.rotation.z=0.6;inj.add(reg("inj",con));
+  const cnk=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.04,0.075),injG);cnk.position.set(-0.035,0.065,0);cnk.rotation.z=0.6;inj.add(reg("inj",cnk));
+  inj.add(reg("inj",lathe([[0.001,-0.2],[0.024,-0.2],[0.024,-0.13],[0.03,-0.12],[0.03,-0.1],[0.024,-0.095],[0.024,-0.075],[0.036,-0.07],[0.036,-0.04],[0.001,-0.04]],injS)));
+  inj.add(reg("inj",lathe([[0.001,-0.25],[0.03,-0.25],[0.032,-0.24],[0.032,-0.195],[0.001,-0.195]],injK)));
   const sprayM=new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true,opacity:0.3,depthWrite:false});sprayM.userData.keep=true;
   const spray=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.28,20,1,true),sprayM);spray.position.y=-0.36;inj.add(spray);
   // ---------- Hạt khí, giọt xăng (vẽ phủ trên mặt cắt) ----------
