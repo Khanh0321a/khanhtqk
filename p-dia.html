@@ -225,7 +225,7 @@ MP.lesson({
     // đĩa quay chậm 25 lần; bánh bó cứng thì đĩa đứng yên
     const w=c.lock&&S.f>0?0:S.v/3.6/RW;rot.rotation.z-=w/25*dt;
     temp+=dt*(c.P/1000*1.0-(temp-30)*0.12);if(temp<30)temp=30;S.temp=temp;
-    const gl=Math.max(0,Math.min(1,(temp-150)/450));discM.emissive.setRGB(0.9*gl,0.22*gl*gl,0.02*gl);
+    const gl=Math.max(0,Math.min(1,(temp-380)/320));discM.emissive.setRGB(0.9*gl,0.22*gl*gl,0.02*gl);
     acc+=dt;if(acc>0.2){acc=0;api.refresh()}}}
  }});
 }
