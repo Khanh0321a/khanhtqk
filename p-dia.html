@@ -27,9 +27,9 @@ const f1=(v,d=0)=>MP.fmt(v,d);
 let tt=0,acc=0,temp=30;
 MP.lesson({
  slug:"p-dia",title:"Phanh đĩa dẫn động thủy lực",short:"Phanh đĩa",
- home:[1.9,3.1,7.4],target:[-0.95,-0.1,-0.6],floor:-1.2,
+ home:[-3.0,2.6,4.6],target:[-0.6,0.45,-0.45],floor:-1.2,
  hint:"Kéo để xoay · Cuộn để phóng to · Khe hở má phanh và hành trình piston được phóng to để dễ thấy",
- legend:[["#c0392b","Càng phanh (mặt cắt)"],["#4a3b32","Má phanh"],["#9aa1a8","Đĩa phanh"],["#e0a526","Dầu phanh"]],
+ legend:[["#b8432e","Mặt cắt"],["#b7bbbf","Càng phanh"],["#4a3b32","Má phanh"],["#9aa1a8","Đĩa phanh"],["#e0a526","Dầu phanh"]],
  state:{Fp:200,servo:"on",v:60,mu:0.38,auto:"auto",f:0},
  overview:`<h2>Biến lực chân thành lực kẹp hàng tấn lên đĩa phanh</h2>
 <p>Khi người lái đạp <b>bàn đạp phanh</b>, đòn bẩy bàn đạp và <b>bầu trợ lực chân không</b> khuếch đại lực chân rồi đẩy piston trong <b>xi-lanh chính</b>. Dầu phanh gần như không nén được, nên áp suất tạo ra trong xi-lanh chính truyền nguyên vẹn theo <b>đường ống dầu</b> đến <b>càng phanh</b> ở bánh xe (định luật Pascal).</p>
@@ -61,9 +61,11 @@ MP.lesson({
   ["line","Đường ống dầu phanh","Ống thép cứng dọc thân xe và ống mềm cao su chịu áp ở bánh xe (để bánh xe lên xuống, đánh lái). Dầu phanh gần như không nén được nên truyền áp suất tức thời."],
   ["caliper","Càng phanh kiểu nổi","Thân càng không bắt cứng mà trượt trên hai chốt dẫn hướng. Chỉ có piston ở phía trong; phản lực kéo thân càng ép má ngoài. Ưu điểm: gọn, rẻ, ít bị nóng dầu."],
   ["piston","Piston phanh","Piston dạng cốc, mặt ngoài mạ cứng. Áp suất dầu tác dụng lên đáy piston đẩy má phanh trong vào đĩa."],
+  ["boot","Chụp bụi","Ống xếp cao su ôm giữa piston và thân càng, ngăn bụi, nước bám lên bề mặt piston gây kẹt và rỉ."],
+  ["bleed","Vít xả gió","Vít rỗng ở điểm cao nhất của càng phanh. Khi thay dầu hoặc sửa chữa, nới vít để xả bọt khí ra ngoài; còn khí trong mạch thì bàn đạp bị lún, phanh kém."],
   ["seal","Phớt piston (phớt vuông)","Vòng cao su tiết diện vuông nằm trong rãnh của lỗ xi-lanh. Khi phanh, phớt bị xoắn nhẹ theo piston; khi nhả, phớt đàn hồi kéo piston lùi lại một chút tạo khe hở. Khi má mòn, piston trượt qua phớt nên khe hở tự bù."],
   ["fluid","Dầu phanh","Dầu gốc glycol (DOT 3, DOT 4, DOT 5.1) có nhiệt độ sôi cao. Dầu hút ẩm theo thời gian làm giảm nhiệt độ sôi; dầu sôi tạo bọt khí bị nén được, bàn đạp bị lún sâu."],
-  ["pad","Má phanh","Tấm thép đỡ và lớp vật liệu ma sát. Hệ số ma sát khoảng 0,3 – 0,45; giảm khi má ướt, chai bề mặt hoặc quá nóng."],
+  ["pad","Má phanh","Tấm thép đỡ và lớp vật liệu ma sát; tai má phanh tựa vào giá đỡ qua các nẹp chống rung bằng thép lò xo để má không kêu, không lắc. Hệ số ma sát khoảng 0,3 – 0,45; giảm khi má ướt, chai bề mặt hoặc quá nóng."],
   ["disc","Đĩa phanh thông gió","Hai tấm đĩa nối bằng các gân hướng kính; khi quay, gân hoạt động như quạt hút gió làm mát. Các lỗ khoan giúp thoát khí và nước trên bề mặt."],
   ["bracket","Giá đỡ càng phanh","Bắt cứng vào cam quay (moay-ơ). Má phanh tựa vào giá, nên giá đỡ, không phải thân càng, nhận lực ma sát theo phương tiếp tuyến."],
   ["pin","Chốt dẫn hướng","Hai chốt có chụp cao su chống bụi, được bôi mỡ chịu nhiệt để thân càng trượt nhẹ. Chốt kẹt làm má mòn lệch, xe bị lệch khi phanh."],
@@ -135,41 +137,61 @@ MP.lesson({
   for(let i=0;i<5;i++){const a=i/5*TAU+0.3,s=zc(0.035,0.24,steel,16);s.position.set(0.3*Math.cos(a),0.3*Math.sin(a),0.52);rot.add(reg("hub",s));const n=edge(zc(0.06,0.06,steel,6),20);n.position.set(0.3*Math.cos(a),0.3*Math.sin(a),0.43);rot.add(reg("hub",n))}
   const cap=zc(0.15,0.12,dark,32);cap.position.z=0.44;rot.add(reg("hub",cap));
   // ---------- Cam quay và giá đỡ càng phanh (đứng yên) ----------
-  const knS=new THREE.Shape();knS.moveTo(-0.38,-0.15);knS.absarc(0,0,0.42,Math.PI*1.05,Math.PI*0.25,true);knS.lineTo(0.44,0.3);knS.lineTo(0.44,-0.46);knS.lineTo(0.1,-0.62);knS.lineTo(-0.3,-0.55);knS.closePath();
-  const kn=edge(new THREE.Mesh(new THREE.ExtrudeGeometry(knS,{depth:0.12,bevelEnabled:false,curveSegments:32}),dark),30);kn.position.z=-0.86;scene.add(reg("bracket",kn));
+  const knS=new THREE.Shape();knS.moveTo(-0.4,-0.1);knS.absarc(0,0,0.42,Math.PI*1.02,Math.PI*0.3,true);knS.lineTo(0.28,0.62);knS.lineTo(0.66,0.62);knS.lineTo(0.66,0.36);knS.lineTo(0.42,-0.2);knS.lineTo(0.1,-0.62);knS.lineTo(-0.3,-0.55);knS.closePath();
+  const kn=edge(new THREE.Mesh(new THREE.ExtrudeGeometry(knS,{depth:0.12,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:2,curveSegments:32}),dark),30);kn.position.z=-0.86;scene.add(reg("bracket",kn));
   const hubB=edge(zc(0.3,0.36,dark,40),30);hubB.position.z=-0.56;scene.add(reg("hub",hubB));
+  // vật liệu càng phanh: gang xám sáng, mặt cắt đỏ có gạch chéo như bản vẽ cắt
+  let hatch=null;try{const cv=document.createElement("canvas");cv.width=cv.height=64;const g=cv.getContext("2d");g.fillStyle="#b8432e";g.fillRect(0,0,64,64);g.strokeStyle="#8a2c1c";g.lineWidth=4;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,64);g.lineTo(i+64,0);g.stroke()}
+   hatch=new THREE.CanvasTexture(cv);hatch.wrapS=hatch.wrapT=THREE.RepeatWrapping;hatch.repeat.set(9,9);if(THREE.sRGBEncoding)hatch.encoding=THREE.sRGBEncoding}catch(e){}
+  const castM=mat(0xb7bbbf,{metalness:0.35,roughness:0.55,side:DS}),secM=hatch?mat(0xffffff,{map:hatch,roughness:0.8,side:DS}):mat(0xb8432e,{roughness:0.8,side:DS});
+  const CPX=[new THREE.Plane(new THREE.Vector3(1,0,0),0)],castC=mat(0xb7bbbf,{metalness:0.35,roughness:0.55,side:DS,clippingPlanes:CPX});
   const brM=mat(0x5b6168,{metalness:0.35,roughness:0.5});
-  for(const s of[-1,1]){const y=s*0.41;
-   const a1=edge(bx(0.66,0.1,0.2,brM),30);a1.position.set(0.72,y,-0.42);scene.add(reg("bracket",a1));
-   const a2=edge(bx(0.09,0.1,0.72,brM),30);a2.position.set(1.08,y,-0.06);scene.add(reg("bracket",a2));
-   const a3=edge(bx(0.42,0.1,0.1,brM),30);a3.position.set(0.85,y,0.25);scene.add(reg("bracket",a3));
-   const pin=zc(0.035,0.5,chrome,20);pin.position.set(0.85,y-s*0.0,-0.55);scene.add(reg("pin",pin));
-   const boot=zc(0.06,0.1,rub,20);boot.position.set(0.85,y,-0.37);scene.add(reg("pin",boot))}
-  const bar=edge(bx(0.09,0.92,0.2,brM),30);bar.position.set(0.4,0,-0.42);scene.add(reg("bracket",bar));
-  // ---------- Càng phanh nổi, cắt bỏ nửa trên (y > 0) để thấy piston, phớt và dầu ----------
+  // giá đỡ: chỉ giữ nửa phía sau mặt cắt (x > 0)
+  const br1=edge(bx(0.16,0.5,0.18,brM),30);br1.position.set(0.56,0.72,-0.42);scene.add(reg("bracket",br1));
+  const br2=edge(bx(0.16,0.12,0.76,brM),30);br2.position.set(0.56,1.08,-0.06);scene.add(reg("bracket",br2));
+  const br3=edge(bx(0.16,0.42,0.1,brM),30);br3.position.set(0.56,0.86,0.27);scene.add(reg("bracket",br3));
+  const br4=edge(bx(0.3,0.3,0.18,brM),30);br4.position.set(0.56,0.42,-0.62);scene.add(reg("bracket",br4));
+  // nẹp chống rung trên tai má phanh
+  const clipM=mat(0xd9dde1,{metalness:0.8,roughness:0.25});for(const z of[-0.2,0.2]){const c=bx(0.03,0.36,0.09,clipM);c.position.set(0.47,0.8,z);scene.add(reg("pad",c));const c2=bx(0.09,0.03,0.09,clipM);c2.position.set(0.44,0.99,z);scene.add(reg("pad",c2))}
+  // ---------- Càng phanh nổi đặt ở đỉnh đĩa, cắt đôi theo mặt phẳng chứa trục piston ----------
   const cal=new THREE.Group();scene.add(cal);
-  const PX=0.8;
-  const hous=revolve([[0.001,-0.64],[0.36,-0.64],[0.36,-0.29],[0.24,-0.29],[0.24,-0.34],[0.275,-0.34],[0.275,-0.40],[0.24,-0.40],[0.24,-0.56],[0.001,-0.56]],-Math.PI/2,Math.PI,redM,cutM,72);
-  const hG=new THREE.Group();hG.rotation.x=Math.PI/2;hG.position.x=PX;hG.add(hous);cal.add(reg("caliper",hG));
-  const cutBox=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[redM,redM,cutM,redM,redM,redM]);m.position.set(x,y,z);return edge(m,30)};
-  cal.add(reg("caliper",cutBox(0.16,0.3,1.09,1.14,-0.15,-0.095)));   // cầu nối vắt qua mép đĩa
-  cal.add(reg("caliper",cutBox(0.6,0.3,0.18,0.92,-0.15,0.36)));      // ngón kẹp phía ngoài
-  const ear=edge(bx(0.26,0.18,0.14,redM),30);ear.position.set(0.85,-0.39,-0.63);cal.add(reg("caliper",ear));
-  const fit=zc(0.045,0.12,steel,16);fit.position.set(PX,-0.17,-0.69);cal.add(reg("line",fit));
-  const bleed=zc(0.025,0.12,steel,12);bleed.position.set(PX+0.2,-0.2,-0.69);cal.add(bleed);
-  // phớt vuông trong rãnh, chụp bụi ở miệng lỗ
-  const sG=new THREE.Group();sG.rotation.x=Math.PI/2;sG.position.x=PX;cal.add(sG);
-  sG.add(reg("seal",revolve([[0.236,-0.398],[0.273,-0.398],[0.273,-0.342],[0.236,-0.342]],-Math.PI/2,Math.PI,rub,mat(0x3a3f45,{side:DS}),48)));
-  sG.add(reg("seal",revolve([[0.236,-0.29],[0.3,-0.29],[0.3,-0.276],[0.236,-0.262]],-Math.PI/2,Math.PI,rub,mat(0x3a3f45,{side:DS}),48)));
+  const PY=0.8;
+  // thân càng (cầu nối + ngón kẹp ngoài): tiết diện bo góc, kéo theo phương tiếp tuyến
+  const sec=new THREE.Shape(),P2=(z,y)=>[-z,y];
+  const pts=[[-0.62,1.0],[-0.62,1.17],[-0.55,1.25],[0.4,1.25],[0.47,1.18],[0.47,0.73],[0.41,0.66],[0.27,0.66],[0.27,1.04],[-0.29,1.04],[-0.29,1.0]].map(p=>P2(...p));
+  sec.moveTo(...pts[0]);for(const p of pts.slice(1))sec.lineTo(...p);sec.closePath();
+  const eg=new THREE.ExtrudeGeometry(sec,{depth:0.4,bevelEnabled:true,bevelThickness:0.05,bevelSize:0.04,bevelSegments:4,curveSegments:16});eg.rotateY(Math.PI/2);
+  const body=new THREE.Mesh(eg,castC);cal.add(reg("caliper",edge(body,35)));
+  const capF=new THREE.Mesh(new THREE.ShapeGeometry(sec),secM);capF.rotation.y=Math.PI/2;capF.position.x=0.0015;cal.add(reg("caliper",capF));
+  capF.add(new THREE.LineSegments(new THREE.EdgesGeometry(capF.geometry,1),lineM));
+  // thân xi-lanh tròn quanh piston, tiện nửa (x > 0) có rãnh phớt và lỗ xi-lanh
+  const hous=revolve([[0.001,-0.66],[0.33,-0.66],[0.37,-0.62],[0.37,-0.29],[0.24,-0.29],[0.24,-0.34],[0.275,-0.34],[0.275,-0.40],[0.24,-0.40],[0.24,-0.56],[0.03,-0.56],[0.03,-0.6],[0.001,-0.6]],0,Math.PI,castM,secM,72);
+  const hG=new THREE.Group();hG.rotation.x=Math.PI/2;hG.position.y=PY;hG.add(hous);cal.add(reg("caliper",hG));
+  // tai trượt trên chốt dẫn hướng
+  const ear=edge(bx(0.22,0.26,0.16,castM),30);ear.position.set(0.56,0.48,-0.8);cal.add(reg("caliper",ear));
+  const pin=zc(0.04,0.56,chrome,20);pin.position.set(0.56,0.48,-0.62);scene.add(reg("pin",pin));
+  const pinH=edge(zc(0.07,0.07,steel,6),20);pinH.position.set(0.56,0.48,-0.93);cal.add(reg("pin",pinH));
+  const boot=zc(0.07,0.1,rub,20);boot.position.set(0.56,0.48,-0.67);cal.add(reg("pin",boot));
+  // vít xả gió (đồng thau) và đầu nối ống dầu phía sau
+  const bl=new THREE.Group();bl.position.set(0.1,PY+0.33,-0.56);bl.rotation.x=-0.5;cal.add(reg("bleed",bl));
+  const bl1=edge(new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.07,6),mat(0xc9a227,{metalness:0.7,roughness:0.3})),20);bl.add(bl1);
+  const bl2=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.12,12),mat(0xc9a227,{metalness:0.7,roughness:0.3}));bl2.position.y=0.09;bl.add(bl2);
+  const blc=new THREE.Mesh(new THREE.CylinderGeometry(0.037,0.037,0.04,12),rub);blc.position.y=0.16;bl.add(blc);
+  const fit=edge(zc(0.055,0.09,steel,6),20);fit.position.set(0.06,PY,-0.71);cal.add(reg("line",fit));
+  // phớt vuông (vàng) trong rãnh, chụp bụi cao su ở miệng lỗ
+  const sG=new THREE.Group();sG.rotation.x=Math.PI/2;sG.position.y=PY;cal.add(sG);
+  sG.add(reg("seal",revolve([[0.236,-0.398],[0.273,-0.398],[0.273,-0.342],[0.236,-0.342]],0,Math.PI,mat(0xd9b43a,{roughness:0.5,side:DS}),mat(0xe8c95a,{side:DS}),48)));
+  sG.add(reg("boot",revolve([[0.236,-0.29],[0.33,-0.29],[0.33,-0.282],[0.29,-0.275],[0.31,-0.268],[0.27,-0.262],[0.236,-0.255]],0,Math.PI,rub,mat(0x3a3f45,{side:DS}),48)));
   // dầu phanh trong lỗ xi-lanh (sau lưng piston)
-  const fG=new THREE.Group();fG.rotation.x=Math.PI/2;fG.position.set(PX,0,-0.56);cal.add(fG);
-  const fIn=new THREE.Group();fG.add(fIn);fIn.add(reg("fluid",revolve([[0.001,0],[0.239,0],[0.239,1],[0.001,1]],-Math.PI/2,Math.PI,fluidM,mat(0xf2c35a,{side:DS}),48)));
+  const fG=new THREE.Group();fG.rotation.x=Math.PI/2;fG.position.set(0,PY,-0.56);cal.add(fG);
+  const fIn=new THREE.Group();fG.add(fIn);fIn.add(reg("fluid",revolve([[0.001,0],[0.239,0],[0.239,1],[0.001,1]],0,Math.PI,fluidM,mat(0xf2c35a,{side:DS}),48)));
   // piston dạng cốc (đi theo áp suất)
-  const pis=new THREE.Group();pis.rotation.x=Math.PI/2;pis.position.x=PX;scene.add(pis);
-  pis.add(reg("piston",revolve([[0.001,-0.53],[0.235,-0.53],[0.235,-0.27],[0.17,-0.27],[0.17,-0.47],[0.001,-0.47]],-Math.PI/2,Math.PI,chrome,cutS,64)));
-  // ---------- Má phanh: má trong đi theo piston, má ngoài đi theo thân càng ----------
-  const padF=(z0)=>{const s=new THREE.Shape(),a=24*Math.PI/180;s.absarc(0,0,0.98,-a,a,false);s.absarc(0,0,0.62,a,-a,true);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:0.08,bevelEnabled:false,curveSegments:24});g.translate(0,0,z0);return edge(new THREE.Mesh(g,fricM),30)};
-  const padB=(z0)=>{const m=edge(bx(0.42,0.72,0.04,backM),30);m.position.set(0.8,0,z0+0.02);return m};
+  const pis=new THREE.Group();pis.rotation.x=Math.PI/2;pis.position.y=PY;scene.add(pis);
+  pis.add(reg("piston",revolve([[0.001,-0.53],[0.235,-0.53],[0.235,-0.27],[0.17,-0.27],[0.17,-0.47],[0.001,-0.47]],0,Math.PI,chrome,cutS,64)));
+  // ---------- Má phanh (nửa sau mặt cắt): má trong đi theo piston, má ngoài đi theo thân càng ----------
+  const padF=(z0)=>{const s=new THREE.Shape(),a0=66*Math.PI/180,a1=Math.PI/2;s.moveTo(0,0.62);s.lineTo(0,0.98);s.absarc(0,0,0.98,a1,a0,true);s.absarc(0,0,0.62,a0,a1,false);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:0.08,bevelEnabled:false,curveSegments:24});g.translate(0,0,z0);return edge(new THREE.Mesh(g,fricM),30)};
+  const padB=(z0)=>{const s=new THREE.Shape();s.moveTo(0,0.58);s.lineTo(0.42,0.58);s.lineTo(0.42,0.66);s.lineTo(0.5,0.66);s.lineTo(0.5,0.96);s.lineTo(0.36,1.0);s.lineTo(0,1.0);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:0.04,bevelEnabled:false});g.translate(0,0,z0);return edge(new THREE.Mesh(g,backM),30)};
+  const shimM=mat(0x2b2f34,{roughness:0.6});
   const padIn=new THREE.Group();scene.add(padIn);padIn.add(reg("pad",padF(-0.23)),reg("pad",padB(-0.27)));
   cal.add(reg("pad",padF(0.15)),reg("pad",padB(0.23)));
   // ---------- Bàn đạp, bầu trợ lực, xi-lanh chính, bình dầu ----------
@@ -197,7 +219,7 @@ MP.lesson({
   const rod1=xc(0.03,0.42,steel,12);scene.add(reg("pedal",rod1));
   const brk=edge(bx(0.16,0.3,0.24,dark),30);brk.position.set(P0.x,P0.y+0.1,P0.z);scene.add(reg("pedal",brk));
   // ---------- Đường ống dầu: ống ngoài trong suốt, lõi dầu và hạt dầu chạy theo ----------
-  const lc=new THREE.CatmullRomCurve3([V(M0.x+0.8,M0.y-0.17,M0.z),V(M0.x+0.82,M0.y-0.5,M0.z),V(-1.1,-0.1,-1.45),V(0.1,-0.35,-1.2),V(0.8,-0.3,-0.95),V(PX,-0.17,-0.76)],false,"centripetal");
+  const lc=new THREE.CatmullRomCurve3([V(M0.x+0.8,M0.y-0.17,M0.z),V(M0.x+0.82,M0.y-0.5,M0.z),V(-1.1,-0.1,-1.45),V(-0.2,-0.2,-1.3),V(0.45,0.35,-1.15),V(0.06,PY,-0.95),V(0.06,PY,-0.77)],false,"centripetal");
   const tubeM=new THREE.MeshStandardMaterial({color:0x8d959e,transparent:true,opacity:0.35,roughness:0.3,metalness:0.3,depthWrite:false});tubeM.userData.keep=true;
   scene.add(reg("line",new THREE.Mesh(new THREE.TubeGeometry(lc,160,0.05,12,false),tubeM)));
   const coreM=mat(0xe0a526,{roughness:0.4});scene.add(reg("line",new THREE.Mesh(new THREE.TubeGeometry(lc,160,0.022,8,false),coreM)));
@@ -205,9 +227,10 @@ MP.lesson({
   const dots=Array.from({length:30},(o,i)=>{const d=new THREE.Mesh(new THREE.SphereGeometry(0.03,10,8),dotM);scene.add(d);return{d,u:i/30}});
   return{
    labels:[{k:"disc",t:"Đĩa phanh thông gió",p:()=>V(-0.72,0.72,0.12)},{k:"hub",t:"Moay-ơ, bu-lông bánh",p:()=>V(-0.05,0.34,0.62)},
-    {k:"caliper",t:"Càng phanh nổi",p:()=>V(1.3,-0.2,0.0)},{k:"piston",t:"Piston phanh",p:()=>V(0.8,0.04,-0.42)},{k:"seal",t:"Phớt piston",p:()=>V(0.48,0.04,-0.37)},
-    {k:"fluid",t:"Dầu phanh",p:()=>V(0.8,0.04,-0.58)},{k:"pad",t:"Má phanh",p:()=>V(0.8,0.4,0.2)},{k:"bracket",t:"Giá đỡ càng phanh",p:()=>V(0.55,0.52,-0.42)},
-    {k:"pin",t:"Chốt dẫn hướng",p:()=>V(0.85,-0.58,-0.78)},{k:"line",t:"Đường ống dầu phanh",p:()=>V(-0.6,-0.32,-1.35)},
+    {k:"caliper",t:"Càng phanh nổi",p:()=>V(0.2,1.32,0.1)},{k:"piston",t:"Piston phanh",p:()=>V(0,PY-0.05,-0.42)},{k:"seal",t:"Phớt piston",p:()=>V(0,PY+0.3,-0.37)},
+    {k:"boot",t:"Chụp bụi",p:()=>V(0,PY-0.32,-0.27)},{k:"bleed",t:"Vít xả gió",p:()=>V(0.12,PY+0.55,-0.68)},
+    {k:"fluid",t:"Dầu phanh",p:()=>V(0,PY+0.12,-0.6)},{k:"pad",t:"Má phanh",p:()=>V(0,0.66,0.2)},{k:"bracket",t:"Giá đỡ càng phanh",p:()=>V(0.62,0.42,-0.42)},
+    {k:"pin",t:"Chốt dẫn hướng",p:()=>V(0.62,0.48,-1.0)},{k:"line",t:"Đường ống dầu phanh",p:()=>V(-0.6,-0.32,-1.35)},
     {k:"mc",t:"Xi-lanh chính",p:()=>V(M0.x+0.55,M0.y-0.32,M0.z)},{k:"res",t:"Bình dầu phanh",p:()=>V(M0.x+0.5,M0.y+0.72,M0.z)},
     {k:"booster",t:"Bầu trợ lực chân không",p:()=>V(M0.x-0.25,M0.y-0.7,M0.z)},{k:"pedal",t:"Bàn đạp phanh",p:()=>V(P0.x-0.25,P0.y-1.5,P0.z)}],
    tick:(dt,S)=>{
