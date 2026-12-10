@@ -18,7 +18,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const fmt=(x,d=0)=>(+x).toLocaleString("vi-VN",{maximumFractionDigits:d,minimumFractionDigits:d});
 const find=slug=>{for(let c=0;c<CAT.length;c++){const i=CAT[c].ls.findIndex(l=>l[0]===slug);if(i>=0)return{c,i}}return null};
 const LOGO='<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="none" stroke="#0a4596" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="#e8452c"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="#0a4596" stroke-width="2"/></svg>';
-const header=(t,sub)=>`<header class="mp-h"><div class="logo">${LOGO}</div><div><h1>${esc(t)}</h1><div class="sub">${esc(sub)}</div></div><div class="sp"><a class="back" href="./mo-phong.html">Thư viện mô phỏng</a><a class="back" href="./#mon-hoc">Web môn học</a></div></header>`;
+const header=(t,sub)=>`<header class="mp-h"><a class="logo lhu" href="./mo-phong.html" title="Trường Đại học Lạc Hồng"><img src="./mp/lhu-logo.png" alt="Trường Đại học Lạc Hồng"></a><div><h1>${esc(t)}</h1><div class="sub">${esc(sub)}</div></div><div class="sp"><a class="back" href="./mo-phong.html">Thư viện mô phỏng</a><a class="back" href="./#mon-hoc">Web môn học</a></div></header>`;
 
 // Canvas biểu đồ theo kích thước thật
 const cv=c=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);x.font="12px Be Vietnam Pro, sans-serif";x.lineJoin="round";return{x,W:r.width,H:r.height}};
