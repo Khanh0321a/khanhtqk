@@ -9,7 +9,7 @@ const CAT=[
  {id:"hop-so",t:"Ly hợp và hộp số",ls:[["hs-lyhop","Ly hợp ma sát",1],["hs-san","Hộp số sàn"],["hs-bienmo","Biến mô thủy lực"],["hs-tudong","Hộp số tự động hành tinh"],["hs-dct","Hộp số ly hợp kép"]]},
  {id:"truyen-luc",t:"Truyền lực",ls:[["tl-visai","Vi sai",1],["tl-lsd","Vi sai hạn chế trượt"],["tl-cacdang","Trục các-đăng và khớp nối"],["tl-4wd","Dẫn động bốn bánh"]]},
  {id:"lai",t:"Hệ thống lái",ls:[["l-ackermann","Hình thang lái"],["l-truvit","Cơ cấu lái trục vít – ê cu bi"],["l-troluc","Trợ lực lái"]]},
- {id:"phanh",t:"Hệ thống phanh",ls:[["p-dia","Phanh đĩa dẫn động thủy lực"],["p-abs","ABS chống bó cứng"],["p-trong","Phanh tang trống và phanh tay"]]},
+ {id:"phanh",t:"Hệ thống phanh",ls:[["p-dia","Phanh đĩa dẫn động thủy lực",1],["p-abs","ABS chống bó cứng"],["p-trong","Phanh tang trống và phanh tay"]]},
  {id:"treo",t:"Hệ thống treo",ls:[["t-tayDon","Treo độc lập tay đòn kép"],["t-cauLien","Cầu sau liền"],["t-macpherson","Treo MacPherson"]]},
  {id:"xe-dien",t:"Xe điện",ls:[["pmsm","Động cơ PMSM và FOC",1],["xd-inverter","Inverter và SVPWM",1],["xd-pin","Pin lithium-ion và BMS",1],["xd-taisinh","Phanh tái sinh",1]]},
  {id:"tu-hanh",t:"Xe tự hành",ls:[["th-cambien","Cảm biến: camera, LiDAR, radar"],["th-purepursuit","Bám quỹ đạo Pure Pursuit"],["th-astar","Lập đường đi A*"]]}];
