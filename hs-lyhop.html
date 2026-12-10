@@ -44,7 +44,7 @@ MP.lesson({
  slug:"hs-lyhop",title:"Ly hợp ma sát khô một đĩa",short:"Ly hợp ma sát",
  home:[1.1,1.8,5.0],target:[0.35,-0.05,0],floor:-1.75,
  hint:"Kéo để xoay · Cuộn để phóng to · Chi tiết quay chậm 20 lần · Khe hở và hành trình được phóng to để dễ thấy",
- legend:[["#6c737a","Bánh đà"],["#9aa1a8","Mâm ép, vỏ ly hợp"],["#a8693c","Bố ma sát"],["#d9b43a","Lò xo giảm chấn"],["#e0a526","Dầu thủy lực"]],
+ legend:[["#1f2226","Bánh đà"],["#f0c233","Đĩa ly hợp"],["#2f6fc0","Mâm ép"],["#8a949e","Vỏ ly hợp"],["#37404c","Lò xo đĩa"],["#d9480f","Lò xo giảm chấn"],["#e0a526","Dầu thủy lực"]],
  state:{ped:0,rpm:1200,load:20,wear:0,view:"cut"},
  auto:{note:"Mô phỏng khởi hành: đạp hết ly hợp, rồi nhả từ từ trong 4 giây ở 1 500 v/ph.",run:(t,S)=>{t%=10;if(t<1.5){S.ped=100;S.rpm=1500;if(t<0.15)reset()}else if(t<5.5)S.ped=Math.round(100-(t-1.5)/4*100);else S.ped=0}},
  overview:`<figure style="margin:0 0 16px;text-align:center"><video controls playsinline preload="metadata" src="./media/hs-lyhop.mp4" style="width:100%;max-width:340px;border-radius:12px;background:#000;display:inline-block"></video><figcaption style="font-size:13px;color:#4a5a70;margin-top:6px">Video minh họa (Việt hóa: ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng). Hoạt hình gốc: Mecánica en Segundos.</figcaption></figure>
@@ -118,12 +118,12 @@ MP.lesson({
   const hatchM=(bg,ln,flip)=>{try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.fillStyle=bg;g.fillRect(0,0,64,64);g.strokeStyle=ln;g.lineWidth=3;
     for(let i=-64;i<128;i+=16){g.beginPath();if(flip){g.moveTo(i,0);g.lineTo(i+64,64)}else{g.moveTo(i,64);g.lineTo(i+64,0)}g.stroke()}
     const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,12);if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return mat(0xffffff,{map:t,roughness:0.85,side:DS})}catch(e){return mat(bg,{side:DS})}};
-  const secM=hatchM("#e7a08c","#b8432e",0),secFly=hatchM("#b9c0c7","#4f565d",0),secCast=hatchM("#dfe3e7","#7d868f",1),secCov=hatchM("#c9d6e3","#4f6f8f",0),secSt=hatchM("#eef0f2","#8a939c",1);
-  const secF=hatchM("#e9c9a8","#a8693c",1),secDia=hatchM("#a3acb6","#2b333d",1);      // mặt cắt bố ma sát
+  const secM=hatchM("#e7a08c","#b8432e",0),secFly=hatchM("#6b7077","#16191c",0),secPr=hatchM("#b3cdf0","#1f5fae",1),secY=hatchM("#f6df92","#a87b0a",0),secCast=hatchM("#dfe3e7","#7d868f",1),secCov=hatchM("#c9d6e3","#4f6f8f",0),secSt=hatchM("#eef0f2","#8a939c",1);
+  const secF=hatchM("#f8e6a6","#b8860b",1),secDia=hatchM("#a3acb6","#2b333d",1);      // mặt cắt bố ma sát
   // vật liệu
-  const flyM=cm(0x6c737a,{metalness:0.6,roughness:0.38}),castM=cm(0x9aa1a8,{metalness:0.55,roughness:0.42}),coverM=cm(0x8a949e,{metalness:0.5,roughness:0.4});
+  const flyM=cm(0x1f2226,{metalness:0.55,roughness:0.42}),pressM=cm(0x2f6fc0,{metalness:0.45,roughness:0.4}),discY=cm(0xd9a520,{metalness:0.45,roughness:0.4}),castM=cm(0x9aa1a8,{metalness:0.55,roughness:0.42}),coverM=cm(0x8a949e,{metalness:0.5,roughness:0.4});
   const diaM=cm(0x37404c,{metalness:0.65,roughness:0.3}),steel=cm(0xb4bac1,{metalness:0.6,roughness:0.32}),chrome=cm(0xd6dade,{metalness:0.8,roughness:0.18});
-  const facM=cm(0xa8693c,{roughness:0.85}),sprM=cm(0xd9b43a,{metalness:0.5,roughness:0.35}),darkM=cm(0x3d4248,{metalness:0.3,roughness:0.55}),holeM=cm(0x2a2320,{roughness:0.9});
+  const facM=cm(0xf0c233,{roughness:0.8}),sprM=cm(0xd9480f,{metalness:0.45,roughness:0.4}),darkM=cm(0x3d4248,{metalness:0.3,roughness:0.55}),holeM=cm(0x2a2320,{roughness:0.9});
   const solidSt=mat(0xb4bac1,{metalness:0.6,roughness:0.32});
   const forkM=mat(0x3d4248,{metalness:0.35,roughness:0.5}),hydM=mat(0x9ea6ae,{metalness:0.55,roughness:0.35}),rub=mat(0x1f2226,{roughness:0.85}),fluidM=mat(0xe0a526,{roughness:0.35});
   // Chi tiết tròn xoay: biên dạng [bán kính, vị trí dọc trục]; thân quay bị cắt, mặt cắt đứng yên
@@ -138,20 +138,20 @@ MP.lesson({
   part("fly","fly",[[0.001,-1.15],[0.2,-1.15],[0.2,-0.8],[0.42,-0.8],[0.42,-0.62],[0.16,-0.62],[0.16,-0.5],[0.001,-0.5]],solidSt,null);
   part("fly","fly",[[0.16,-0.62],[0.62,-0.62],[0.78,-0.52],[1.2,-0.52],[1.2,-0.04],[1.16,0],[0.56,0],[0.52,-0.14],[0.3,-0.14],[0.3,-0.36],[0.16,-0.36]],flyM,secFly);
   part("fly","fly",[[0.09,-0.5],[0.16,-0.5],[0.16,-0.38],[0.09,-0.38]],chrome,secSt);
-  const rg=gear(1.28,96,0.12,cm(0x4a5057,{metalness:0.6,roughness:0.4}),0.06);rg.rotation.z=-Math.PI/2;rg.position.x=-0.42;G.fly.g.add(reg("fly",rg));
+  const rg=gear(1.28,96,0.12,cm(0x2b2e33,{metalness:0.6,roughness:0.4}),0.06);rg.rotation.z=-Math.PI/2;rg.position.x=-0.42;G.fly.g.add(reg("fly",rg));
   for(let i=0;i<6;i++){const a=i/6*TAU+0.26,b=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.06,6),steel);b.rotation.z=Math.PI/2;b.position.set(-0.66,0.3*Math.cos(a),0.3*Math.sin(a));G.fly.g.add(reg("fly",edge(b,20)))}
   // ---------- Đĩa ly hợp: bố ma sát hai mặt, lõi thép, tấm giữ, moay-ơ then hoa, lò xo giảm chấn ----------
   const F1=[[0.58,0.006],[1.02,0.006],[1.02,0.038],[0.58,0.038]],F2=[[0.58,0.05],[1.02,0.05],[1.02,0.082],[0.58,0.082]];
   part("disc","disc",F1,facM,secF);part("disc","disc",F2,facM,secF);
-  part("disc","disc",[[0.26,0.038],[1.0,0.038],[1.0,0.05],[0.26,0.05]],steel,secSt);
-  part("disc","disc",[[0.2,-0.014],[0.52,-0.014],[0.52,-0.004],[0.2,-0.004]],steel,secSt);
-  part("disc","disc",[[0.2,0.09],[0.52,0.09],[0.52,0.1],[0.2,0.1]],steel,secSt);
-  part("disc","disc",[[0.085,-0.12],[0.19,-0.12],[0.19,-0.03],[0.25,-0.03],[0.25,0.12],[0.15,0.12],[0.15,0.24],[0.085,0.24]],castM,secCast);
+  part("disc","disc",[[0.26,0.038],[1.0,0.038],[1.0,0.05],[0.26,0.05]],discY,secY);
+  part("disc","disc",[[0.2,-0.014],[0.52,-0.014],[0.52,-0.004],[0.2,-0.004]],discY,secY);
+  part("disc","disc",[[0.2,0.09],[0.52,0.09],[0.52,0.1],[0.2,0.1]],discY,secY);
+  part("disc","disc",[[0.085,-0.12],[0.19,-0.12],[0.19,-0.03],[0.25,-0.03],[0.25,0.12],[0.15,0.12],[0.15,0.24],[0.085,0.24]],discY,secY);
   for(let i=0;i<18;i++){const a=i/18*TAU;for(const[x,r]of[[0.0835,0.68],[0.0835,0.9],[0.0045,0.79]]){const h=new THREE.Mesh(new THREE.CircleGeometry(0.022,12),holeM);h.rotation.y=x>0.04?Math.PI/2:-Math.PI/2;const aa=a+(r===0.79?TAU/36:0);h.position.set(x,r*Math.cos(aa),r*Math.sin(aa));G.disc.g.add(reg("disc",h))}}
   for(let i=0;i<6;i++){const a=i/6*TAU,R=0.37,pts=[];for(let k=0;k<=96;k++){const u=k/96,ph=(u-0.5)*0.5,tw=u*7*TAU;pts.push(V(0.044+0.042*Math.cos(tw),(R+0.042*Math.sin(tw))*Math.cos(a+ph),(R+0.042*Math.sin(tw))*Math.sin(a+ph)))}
    const sp=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,0.011,6,false),sprM);G.disc.g.add(reg("damper",sp))}
   // ---------- Mâm ép ----------
-  part("press","press",[[0.6,0.088],[1.03,0.088],[1.03,0.24],[0.96,0.28],[0.93,0.33],[0.89,0.33],[0.86,0.28],[0.64,0.28],[0.6,0.24]],castM,secCast);
+  part("press","press",[[0.6,0.088],[1.03,0.088],[1.03,0.24],[0.96,0.28],[0.93,0.33],[0.89,0.33],[0.86,0.28],[0.64,0.28],[0.6,0.24]],pressM,secPr);
   // ---------- Vỏ ly hợp, vòng tựa, bu-lông ----------
   part("cover","cover",[[1.06,0.0],[1.22,0.0],[1.22,0.035],[1.12,0.035],[1.12,0.40],[1.06,0.47],[0.8,0.47],[0.8,0.44],[1.03,0.44],[1.09,0.385],[1.09,0.035],[1.06,0.035]],coverM,secCov);
   for(const x of[0.375,0.425]){const t=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.014,10,96),steel);t.rotation.y=Math.PI/2;t.position.x=x;G.cover.g.add(reg("cover",t))}
