@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ly hợp ma sát</title>
-<meta name="description" content="Mô phỏng 3D tương tác ly hợp ma sát khô một đĩa – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
+<meta name="description" content="Mô phỏng 3D tương tác ly hợp ma sát khô một đĩa, lò xo đĩa, dẫn động thủy lực – ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="mp/core.css">
@@ -12,10 +12,10 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="mp/core.js?v=8"></script>
+<script src="mp/core.js?v=9"></script>
 <script>
 {
-// Số liệu giả định, cỡ xe du lịch 1,5 L
+// Số liệu giả định, cỡ xe du lịch 1,5 L (dùng để học nguyên lý)
 const F0=4500,MU=0.3,RI=0.075,RO=0.11,RM=(RI+RO)/2,TE=140,J1=0.15,J2=0.6,MD=2.2,CP=500;
 const TCAP=2*MU*F0*RM;                                     // Nm, 2 mặt ma sát
 const clamp=p=>p<=20?1:p>=70?0:1-(p-20)/50;              // phần lực ép còn lại theo hành trình bàn đạp (%)
@@ -34,40 +34,54 @@ const step=(dt,S)=>{
  sim.E+=Math.abs(T*d)*dt;sim.E=Math.max(0,sim.E-sim.E*0.02*dt);
  sim.T=T;sim.t+=dt;if(!sim.hist.length||sim.t-sim.hist[sim.hist.length-1][0]>0.04)sim.hist.push([sim.t,RPM(sim.w1),RPM(sim.w2),T]);while(sim.hist.length&&sim.hist[0][0]<sim.t-8)sim.hist.shift();
  return{f,Tc}};
+// Hình học (đơn vị mô hình, 1 ≈ 110 mm; khe hở và hành trình được phóng to)
+const GAP=0.045,DTIP=0.18,TIP0=0.68,PIVX=0.40;               // khe hở bạc đạn tê, hành trình ngón, vị trí đầu ngón khi đóng, vòng tựa
+const FP={x:1.18,y:-0.7},FT=[-0.34,0.65],FO=[0.1,-0.55],AMAX=0.398; // càng cua: tâm quay, đầu đẩy, đầu ngoài, góc lớn nhất
+const geo=ped=>{const a=AMAX*ped/100,tx=FP.x+FT[0]*Math.cos(a)-FT[1]*Math.sin(a),u=0.84-tx;          // u: hành trình bạc đạn tê
+ const tip=Math.min(TIP0,TIP0+GAP-u),sn=(tip-PIVX)/0.56,cx=PIVX-0.13*sn,lift=Math.max(0,cx-0.335);
+ return{a,u,tip,t:Math.asin(Math.min(1,Math.max(0,sn))),lift,ox:FP.x+FO[0]*Math.cos(a)-FO[1]*Math.sin(a)}};
 MP.lesson({
  slug:"hs-lyhop",title:"Ly hợp ma sát khô một đĩa",short:"Ly hợp ma sát",
- home:[3.4,2.2,4.6],target:[0.1,0,0],floor:-1.5,
- hint:"Kéo để xoay · Cuộn để phóng to · Chi tiết quay chậm 20 lần",
- legend:[["#495057","Phía động cơ"],["#1c7ed6","Phía hộp số"],["#8d5a3b","Tấm ma sát"],["#e8452c","Bi tê và càng"]],
- state:{ped:0,rpm:1200,load:20,wear:0},
+ home:[2.7,1.7,3.6],target:[0.45,-0.2,0],floor:-1.75,
+ hint:"Kéo để xoay · Cuộn để phóng to · Chi tiết quay chậm 20 lần · Khe hở và hành trình được phóng to để dễ thấy",
+ legend:[["#b8432e","Mặt cắt"],["#6c737a","Bánh đà"],["#9aa1a8","Mâm ép, vỏ ly hợp"],["#a8693c","Bố ma sát"],["#d9b43a","Lò xo giảm chấn"],["#e0a526","Dầu thủy lực"]],
+ state:{ped:0,rpm:1200,load:20,wear:0,view:"cut"},
  auto:{note:"Mô phỏng khởi hành: đạp hết ly hợp, rồi nhả từ từ trong 4 giây ở 1 500 v/ph.",run:(t,S)=>{t%=10;if(t<1.5){S.ped=100;S.rpm=1500;if(t<0.15)reset()}else if(t<5.5)S.ped=Math.round(100-(t-1.5)/4*100);else S.ped=0}},
- overview:`<h2>Nối và cắt dòng mô-men một cách êm dịu</h2>
-<p>Ly hợp nằm giữa động cơ và hộp số. Nó cho phép cắt hẳn động cơ khỏi hệ thống truyền lực để khởi động, đứng yên khi nổ máy và chuyển số; rồi nối lại từ từ để xe khởi hành không giật. Ly hợp còn là "cầu chì cơ khí": khi mô-men quá lớn, đĩa trượt thay vì làm gãy chi tiết.</p>
-<p>Đĩa ma sát (nối với trục sơ cấp hộp số bằng then hoa) bị kẹp giữa bánh đà và đĩa ép bởi lực của lò xo đĩa. Lực ma sát trên hai mặt tấm ma sát truyền mô-men. Khi đạp bàn đạp, bi tê ấn vào các ngón của lò xo đĩa, lò xo lật ngược, kéo đĩa ép lùi ra: đĩa ma sát được nhả tự do.</p>
+ overview:`<figure style="margin:0 0 16px;text-align:center"><video controls playsinline preload="metadata" src="./media/hs-lyhop.mp4" style="width:100%;max-width:340px;border-radius:12px;background:#000;display:inline-block"></video><figcaption style="font-size:13px;color:#4a5a70;margin-top:6px">Video minh họa (Việt hóa: ThS. Trương Quốc Khánh, Khoa Cơ điện – Điện tử, Trường Đại học Lạc Hồng). Hoạt hình gốc: Mecánica en Segundos.</figcaption></figure>
+<h2>Nối và cắt dòng mô-men một cách êm dịu</h2>
+<p>Ly hợp nằm giữa bánh đà động cơ và hộp số. Nó cắt hẳn động cơ khỏi hệ thống truyền lực để khởi động, đứng yên khi nổ máy và chuyển số; rồi nối lại từ từ để xe khởi hành không giật. Ly hợp còn là "cầu chì cơ khí": khi mô-men quá lớn, đĩa trượt thay vì làm gãy chi tiết.</p>
+<p>Đĩa ly hợp (ăn khớp then hoa với trục sơ cấp hộp số) bị kẹp giữa bánh đà và mâm ép. Lực kẹp do <b>lò xo đĩa</b> tạo ra: vành ngoài của nó tựa lên gờ mâm ép, phần giữa tựa trên hai vòng tựa gắn vào vỏ ly hợp. Vỏ bắt bu-lông vào bánh đà, nên bánh đà, vỏ, lò xo đĩa và mâm ép luôn quay cùng động cơ.</p>
+<p>Khi đạp bàn đạp, xi-lanh chính đẩy dầu sang xi-lanh con, xi-lanh con đẩy càng cua, càng cua đẩy <b>bạc đạn tê</b> ấn vào đầu các ngón lò xo đĩa về phía động cơ. Lò xo đĩa lật quanh vòng tựa như một đòn bẩy, vành ngoài nhấc khỏi mâm ép; các lá thép đàn hồi kéo mâm ép lùi lại, đĩa ly hợp được nhả tự do.</p>
 <h3>Mô-men ma sát truyền được</h3>
 <div class="f">M<sub>c</sub> = i · μ · F · R<sub>tb</sub> = 2 · ${MU} · ${MP.fmt(F0)} N · ${MP.fmt(RM*1000,1)} mm ≈ ${MP.fmt(TCAP)} Nm</div>
 <p>Với mô-men động cơ lớn nhất khoảng ${TE} Nm, hệ số dự trữ β = M<sub>c</sub>/M<sub>e max</sub> ≈ ${MP.fmt(TCAP/TE,2)}. β quá nhỏ thì ly hợp trượt khi chở nặng; quá lớn thì đóng ly hợp dễ giật và không bảo vệ được hệ thống truyền lực.</p>
 <h3>Khi đĩa còn trượt</h3>
-<p>Trong lúc nhả bàn đạp, hai phía quay khác tốc độ, ma sát biến công thành nhiệt: P = M · (ω<sub>1</sub> − ω<sub>2</sub>). Nhả quá chậm, hoặc "rà côn" lâu, làm đĩa nóng và mòn nhanh. Nhả quá nhanh ở vòng tua thấp thì động cơ không đủ mô-men và bị chết máy.</p>
+<p>Trong lúc nhả bàn đạp, hai phía quay khác tốc độ, ma sát biến công thành nhiệt: P = M · (ω<sub>1</sub> − ω<sub>2</sub>). Nhả quá chậm, hoặc gác chân lên bàn đạp lâu, làm bố ma sát nóng và mòn nhanh. Nhả quá nhanh ở vòng tua thấp thì động cơ không đủ mô-men và bị chết máy.</p>
 <h3>Thông số dùng trong bài</h3>
-<table><tbody><tr><td>Lực ép lò xo đĩa (mới)</td><td class="n">${MP.fmt(F0)} N</td></tr><tr><td>Hệ số ma sát</td><td class="n">${MU}</td></tr><tr><td>Bán kính trong / ngoài tấm ma sát</td><td class="n">${RI*1000} / ${RO*1000} mm</td></tr><tr><td>Mô-men động cơ lớn nhất</td><td class="n">${TE} Nm</td></tr><tr><td>Ly hợp mòn: lực ép còn lại</td><td class="n">55 %</td></tr></tbody></table>
-<p class="note" style="margin-top:6px">Số liệu giả định để học nguyên lý. Mô hình chuyển động đơn giản hóa: quán tính xe quy về trục sơ cấp ở số 1.</p>`,
+<table><tbody><tr><td>Lực ép lò xo đĩa (mới)</td><td class="n">${MP.fmt(F0)} N</td></tr><tr><td>Hệ số ma sát</td><td class="n">${MU}</td></tr><tr><td>Bán kính trong / ngoài bố ma sát</td><td class="n">${RI*1000} / ${RO*1000} mm</td></tr><tr><td>Mô-men động cơ lớn nhất</td><td class="n">${TE} Nm</td></tr><tr><td>Hành trình tự do bàn đạp</td><td class="n">0–20 %</td></tr><tr><td>Ly hợp mòn: lực ép còn lại</td><td class="n">55 %</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Số liệu giả định để học nguyên lý. Mô hình chuyển động đơn giản hóa: quán tính xe quy về trục sơ cấp ở số 1. Ở chế độ "Cắt 1/4", một phần tư phía trước – trên được cắt bỏ để thấy bên trong; mặt cắt tô đỏ gạch chéo như bản vẽ kỹ thuật.</p>`,
  parts:[
-  ["fly","Bánh đà","Gắn với trục khuỷu, là mặt ma sát thứ nhất. Vành răng bên ngoài để máy khởi động kéo động cơ quay."],
-  ["disc","Đĩa ma sát","Lõi thép có then hoa ăn với trục sơ cấp hộp số, hai mặt dán tấm ma sát. Các lò xo giảm chấn xoắn quanh moay-ơ làm êm dao động mô-men."],
-  ["press","Đĩa ép","Mặt ma sát thứ hai, ép đĩa ma sát vào bánh đà. Quay cùng bánh đà vì gắn vào vỏ ly hợp."],
-  ["spring","Lò xo đĩa (lò xo màng)","Đĩa thép hình nón có các ngón. Vành ngoài đẩy đĩa ép; ấn vào đầu ngón thì vành ngoài lật ra, nhả đĩa ép. Lực ép gần như không giảm khi tấm ma sát mòn một ít."],
-  ["cover","Vỏ ly hợp","Bắt bu-lông vào bánh đà, giữ lò xo đĩa và đĩa ép."],
-  ["bear","Bi tê và càng mở","Càng mở (dẫn động cơ khí hoặc thủy lực từ bàn đạp) đẩy bi tê ấn vào ngón lò xo đĩa. Bi tê cho phép phần đứng yên đẩy vào phần đang quay."],
-  ["shaft","Trục sơ cấp hộp số","Then hoa ăn với moay-ơ đĩa ma sát, truyền mô-men vào hộp số."]],
+  ["fly","Bánh đà","Bắt bu-lông vào mặt bích trục khuỷu, là mặt ma sát thứ nhất. Vành răng bên ngoài để máy khởi động kéo động cơ quay. Ở tâm có bạc đạn dẫn hướng đỡ đầu trục sơ cấp."],
+  ["disc","Đĩa ly hợp và bố ma sát","Lõi thép có các lá đàn hồi, hai mặt tán bố ma sát. Moay-ơ có then hoa ăn với trục sơ cấp hộp số nên đĩa quay cùng hộp số và trượt dọc trục được."],
+  ["damper","Lò xo giảm chấn","Các lò xo trụ đặt tiếp tuyến giữa moay-ơ và lõi đĩa. Chúng hấp thụ cú giật và dao động xoắn từ động cơ, làm êm khi đóng ly hợp."],
+  ["press","Mâm ép","Mặt ma sát thứ hai, bằng gang dày để hấp thụ nhiệt. Quay cùng vỏ ly hợp; gờ phía sau là chỗ vành ngoài lò xo đĩa tì vào."],
+  ["dia","Lò xo đĩa (lò xo màng)","Đĩa thép hình nón có các ngón hướng vào tâm. Tựa trên hai vòng tựa của vỏ: vành ngoài ép mâm ép; ấn đầu ngón về phía động cơ thì vành ngoài nhấc lên, nhả mâm ép. Lực ép gần như không đổi khi bố mòn một ít."],
+  ["cover","Vỏ ly hợp","Thép dập, bắt bu-lông vào bánh đà, giữ vòng tựa, lò xo đĩa và mâm ép."],
+  ["bear","Bạc đạn tê","Ổ bi chặn trượt trên ống dẫn hướng. Vòng trong tì vào ngón lò xo đĩa đang quay, vòng ngoài đứng yên theo càng cua."],
+  ["fork","Càng cua","Đòn bẩy quay quanh chốt tựa trên vỏ hộp số: đầu ngoài bị xi-lanh con đẩy, đầu trong đẩy bạc đạn tê."],
+  ["hyd","Dẫn động thủy lực","Bàn đạp đẩy piston xi-lanh chính, dầu theo ống sang xi-lanh con. Tỉ số diện tích piston và cánh tay đòn khuếch đại lực chân."],
+  ["shaft","Trục sơ cấp hộp số","Then hoa ăn với moay-ơ đĩa ly hợp, truyền mô-men vào hộp số. Đầu trục tựa trong bạc đạn dẫn hướng ở tâm bánh đà."]],
  steps:[
-  ["Đóng hoàn toàn","Không đạp bàn đạp: lò xo đĩa ép chặt, đĩa ma sát quay cùng bánh đà. Mô-men động cơ truyền hết sang hộp số.",{ped:0,rpm:1500,load:20,wear:0,sync:1},"spring"],
-  ["Đạp hết ly hợp","Bi tê ấn vào ngón lò xo đĩa, đĩa ép lùi ra. Đĩa ma sát tự do; trục sơ cấp chậm dần rồi dừng vì tải.",{ped:100,rpm:1200,load:20},"bear"],
-  ["Nhả đến điểm tiếp xúc","Khoảng 55–65 % hành trình bàn đạp, đĩa ép chạm đĩa ma sát. Hai bên còn trượt: mô-men truyền tăng dần, nhiệt sinh ra trên tấm ma sát.",{ped:58,rpm:1500,load:20},"disc"],
-  ["Khởi hành êm","Bấm Tự chạy ở tab Điều khiển: nhả từ từ trong 4 giây ở 1 500 v/ph. Tốc độ trục sơ cấp tăng dần rồi bắt kịp động cơ: ly hợp đóng, hết trượt.",{ped:100,rpm:1500,load:20,wear:0},"disc"],
+  ["Đóng hoàn toàn","Không đạp bàn đạp: lò xo đĩa ép mâm ép kẹp chặt đĩa ly hợp vào bánh đà. Mô-men động cơ truyền hết sang hộp số.",{ped:0,rpm:1500,load:20,wear:0,sync:1,view:"cut"},"dia"],
+  ["Hành trình tự do","Đạp nhẹ dưới 20 %: bạc đạn tê mới đi hết khe hở và vừa chạm đầu ngón lò xo đĩa. Lực ép chưa giảm.",{ped:18,rpm:1500,load:20,sync:1,view:"cut"},"bear"],
+  ["Đạp hết ly hợp","Bạc đạn tê ấn ngón lò xo đĩa về phía động cơ, vành ngoài nhấc lên, mâm ép lùi ra. Đĩa ly hợp tự do; trục sơ cấp chậm dần rồi dừng vì tải.",{ped:100,rpm:1200,load:20,view:"cut"},"dia"],
+  ["Nhả đến điểm tiếp xúc","Khoảng 55–65 % hành trình bàn đạp, mâm ép chạm đĩa ly hợp. Hai bên còn trượt: mô-men truyền tăng dần, nhiệt sinh ra trên bố ma sát.",{ped:58,rpm:1500,load:20,view:"cut"},"disc"],
+  ["Khởi hành êm","Bấm Tự chạy ở tab Điều khiển: nhả từ từ trong 4 giây ở 1 500 v/ph. Tốc độ trục sơ cấp tăng dần rồi bắt kịp động cơ: ly hợp đóng, hết trượt.",{ped:100,rpm:1500,load:20,wear:0,view:"cut"},"disc"],
   ["Nhả đột ngột ở vòng tua thấp","Đặt 800 v/ph, tải 60 Nm, rồi kéo bàn đạp từ 100 về 0 thật nhanh: mô-men ma sát vượt mô-men động cơ, vòng tua tụt và động cơ chết máy.",{ped:100,rpm:800,load:60},"fly"],
-  ["Ly hợp mòn bị trượt","Lực ép chỉ còn 55 %: mô-men truyền được khoảng 137 Nm, xấp xỉ mô-men động cơ. Khi tải lớn, đĩa trượt dù đã nhả hết bàn đạp, xe ì và có mùi khét.",{ped:0,rpm:3000,load:120,wear:1,sync:1},"disc"]],
+  ["Ly hợp mòn bị trượt","Lực ép chỉ còn 55 %: mô-men truyền được khoảng 137 Nm, xấp xỉ mô-men động cơ. Khi tải lớn, đĩa trượt dù đã nhả hết bàn đạp, xe ì và có mùi khét.",{ped:0,rpm:3000,load:120,wear:1,sync:1},"disc"],
+  ["Tháo rời các chi tiết","Các chi tiết tách ra dọc trục theo đúng thứ tự lắp: bánh đà – đĩa ly hợp – mâm ép – lò xo đĩa và vỏ – bạc đạn tê, càng cua – trục sơ cấp.",{ped:0,view:"exp"},null]],
  controls:[
+  {key:"view",label:"Cách xem",type:"seg",options:[["cut","Cắt 1/4"],["full","Nguyên khối"],["exp","Tháo rời"]]},
   {key:"ped",label:"Bàn đạp ly hợp",type:"range",min:0,max:100,step:1,unit:"%"},
   {key:"rpm",label:"Ga (vòng tua đặt)",type:"range",min:800,max:4000,step:100,unit:"v/ph"},
   {key:"load",label:"Tải trên trục sơ cấp",type:"range",min:0,max:150,step:5,unit:"Nm"},
@@ -90,45 +104,144 @@ MP.lesson({
   const f=clamp(S.ped)*(S.wear?0.55:1),Tc=TCAP*f,slip=Math.abs(sim.w1-sim.w2)>W(20),temp=40+sim.E/(MD*CP);
   return{kpis:[["Lực ép",MP.fmt(F0*f)+" N"],["Mô-men truyền được tối đa",MP.fmt(Tc)+" Nm",Tc<TE&&S.ped<20],["Động cơ",sim.stall?"Chết máy (đạp hết ly hợp để nổ lại)":MP.fmt(RPM(sim.w1))+" v/ph",sim.stall],["Trục sơ cấp",MP.fmt(RPM(sim.w2))+" v/ph"],["Trạng thái",S.ped>=70?"Ngắt":slip?"Đang trượt":"Đóng, không trượt",slip&&S.ped<20],["Mô-men đang truyền",MP.fmt(Math.abs(sim.T))+" Nm"],["Công suất ma sát",MP.fmt(slip?Math.abs(sim.T*(sim.w1-sim.w2))/1000:0,1)+" kW"],["Nhiệt độ đĩa (ước tính)",MP.fmt(temp)+" °C",temp>250]],
    readout:`Bàn đạp <b>${S.ped}%</b> · ${S.ped>=70?"ngắt":slip?"trượt":"đóng"}<br>Động cơ ${sim.stall?"chết máy":MP.fmt(RPM(sim.w1))+" v/ph"} · trục ${MP.fmt(RPM(sim.w2))} v/ph`}},
+ hq:{bg:0xf3ecdf,grid:0xe0d3bd,exp:0.95,env:0.5,sun:2.3},
  build:api=>{
-  const{THREE,scene,mat,reg,box,cyl,ring,gear}=api;
-  const dark=mat(0x495057,{metalness:0.6,roughness:0.35}),steel=mat(0x8a96a8,{metalness:0.6,roughness:0.35}),blue=mat(0x1c7ed6,{metalness:0.4});
-  const ax=o=>{o.rotation.y=Math.PI/2;return o};const cx=o=>{o.rotation.z=Math.PI/2;return o};
-  // Phía động cơ: quay ω1
-  const eng=new THREE.Group();scene.add(eng);
-  const fly=ax(ring(1.2,0.12,0.24,dark));fly.position.x=-0.62;eng.add(reg("fly",fly));
-  const rg=cx(gear(1.27,64,0.12,mat(0x343a40,{metalness:0.6}),0.07));rg.position.x=-0.68;eng.add(reg("fly",rg));
-  const crank=cx(cyl(0.12,0.12,0.5,steel));crank.position.x=-0.95;eng.add(reg("fly",crank));
-  const cover=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.42,48,1,true,Math.PI/2,Math.PI*1.5),mat(0xadb5bd,{side:THREE.DoubleSide,transparent:true,opacity:0.35}));cx(cover);cover.position.x=-0.24;eng.add(reg("cover",cover));
-  const press=new THREE.Group();eng.add(press);const pp=ax(ring(1.0,0.6,0.13,mat(0x868e96,{metalness:0.6})));press.add(reg("press",pp));
-  const spr=new THREE.Group();eng.add(spr);spr.position.x=0.02;
-  const rim=ax(ring(0.98,0.74,0.03,mat(0x5c7cfa,{metalness:0.5})));spr.add(reg("spring",rim));
-  const fingers=[];for(let i=0;i<12;i++){const g=new THREE.Group();g.rotation.x=i/12*Math.PI*2;spr.add(g);const f=box(0.03,0.48,0.1,mat(0x5c7cfa,{metalness:0.5}));f.position.y=0.5;const piv=new THREE.Group();piv.position.y=0.74;g.add(piv);f.position.y=-0.24;piv.add(f);reg("spring",f);fingers.push(piv)}
-  // Phía hộp số: quay ω2
-  const gb=new THREE.Group();scene.add(gb);
-  const disc=new THREE.Group();gb.add(disc);disc.position.x=-0.42;
-  disc.add(reg("disc",ax(ring(0.98,0.16,0.03,blue))));
-  const linM=mat(0x8d5a3b,{roughness:0.9});linM.userData.base=0x8d5a3b;
-  for(const s of[-1,1]){const l=ax(ring(RO*9,RI*9,0.03,linM));l.position.x=s*0.03;disc.add(reg("disc",l))}
-  for(let i=0;i<4;i++){const a=i/4*Math.PI*2,c=cyl(0.04,0.04,0.16,mat(0x868e96),12);c.position.set(0,0.28*Math.cos(a),0.28*Math.sin(a));c.rotation.x=a;disc.add(reg("disc",c))}
-  const hub=cx(cyl(0.17,0.17,0.14,blue));disc.add(reg("disc",hub));
-  const shaft=cx(cyl(0.08,0.08,2.6,steel));shaft.position.x=0.7;gb.add(reg("shaft",shaft));
-  for(let i=0;i<8;i++){const sp=box(0.4,0.03,0.03,dark);const a=i/8*Math.PI*2;sp.position.set(0.1,0.085*Math.cos(a),0.085*Math.sin(a));gb.add(reg("shaft",sp))}
-  // Bi tê, càng (không quay)
-  const bear=new THREE.Group();scene.add(bear);bear.add(reg("bear",ax(ring(0.26,0.12,0.12,mat(0xe8452c,{metalness:0.4})))));
-  const fork=new THREE.Group();fork.position.set(0.62,-0.75,0);scene.add(fork);const fb=box(0.08,1.2,0.14,mat(0xe8452c));fb.position.y=0.5;fork.add(reg("bear",fb));const fpiv=cyl(0.06,0.06,0.3,dark);fpiv.rotation.x=Math.PI/2;fork.add(fpiv);
-  const V3=(a,b,c)=>new THREE.Vector3(a,b,c);let a1=0,a2=0;
+  const{THREE,scene,mat,reg,gear}=api;const TAU=MP.TAU,DS=THREE.DoubleSide,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  if(api.renderer)api.renderer.localClippingEnabled=true;
+  // Mặt cắt cố định: bỏ phần tư y>0, z>0 (phía trên – phía trước), chi tiết quay bên trong vẫn bị cắt đúng chỗ
+  const PL=[new THREE.Plane(V(0,-1,0),0),new THREE.Plane(V(0,0,-1),0)];
+  const CL={clippingPlanes:PL,clipIntersection:true,clipShadows:true};
+  const cm=(c,o={})=>mat(c,Object.assign({side:DS},CL,o));
+  const lineM=new THREE.LineBasicMaterial(Object.assign({color:0x1e2226},CL)),lineC=new THREE.LineBasicMaterial({color:0x1e2226});
+  const edge=(o,th=30)=>{o.traverse(m=>{if(m.isMesh&&!m.userData.noEdge)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,th),lineM))});return o};
+  let hatch=null;try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.fillStyle="#b8432e";g.fillRect(0,0,64,64);g.strokeStyle="#8a2c1c";g.lineWidth=4;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,64);g.lineTo(i+64,0);g.stroke()}
+   hatch=new THREE.CanvasTexture(c);hatch.wrapS=hatch.wrapT=THREE.RepeatWrapping;hatch.repeat.set(14,14);if(THREE.sRGBEncoding)hatch.encoding=THREE.sRGBEncoding}catch(e){}
+  const secM=hatch?mat(0xffffff,{map:hatch,roughness:0.8,side:DS}):mat(0xb8432e,{roughness:0.8,side:DS});
+  const secF=mat(0xe9c9a8,{roughness:0.9,side:DS});      // mặt cắt bố ma sát
+  // vật liệu
+  const flyM=cm(0x6c737a,{metalness:0.6,roughness:0.38}),castM=cm(0x9aa1a8,{metalness:0.55,roughness:0.42}),coverM=cm(0x8a949e,{metalness:0.5,roughness:0.4});
+  const diaM=cm(0x37404c,{metalness:0.65,roughness:0.3}),steel=cm(0xb4bac1,{metalness:0.6,roughness:0.32}),chrome=cm(0xd6dade,{metalness:0.8,roughness:0.18});
+  const facM=cm(0xa8693c,{roughness:0.85}),sprM=cm(0xd9b43a,{metalness:0.5,roughness:0.35}),darkM=cm(0x3d4248,{metalness:0.3,roughness:0.55}),holeM=cm(0x2a2320,{roughness:0.9});
+  const forkM=mat(0x3d4248,{metalness:0.35,roughness:0.5}),hydM=mat(0x9ea6ae,{metalness:0.55,roughness:0.35}),rub=mat(0x1f2226,{roughness:0.85}),fluidM=mat(0xe0a526,{roughness:0.35});
+  // Chi tiết tròn xoay: biên dạng [bán kính, vị trí dọc trục]; thân quay bị cắt, mặt cắt đứng yên
+  const capG=new THREE.Group();scene.add(capG);
+  const lathe=(prof,m,seg=96)=>{const v=prof.map(p=>new THREE.Vector2(p[0],p[1]));v.push(v[0].clone());const g=new THREE.LatheGeometry(v,seg);const me=new THREE.Mesh(g,m);me.rotation.z=-Math.PI/2;me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),lineM));return me};
+  const cap=(prof,key,m=secM)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(prof.map(p=>new THREE.Vector2(p[1],p[0])))),c=new THREE.Group();
+   const a=new THREE.Mesh(g,m);a.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,1),lineC));const b=a.clone();b.rotation.x=Math.PI/2;c.add(a,b);capG.add(reg(key,c));return c};
+  const G={};const grp=n=>{const g=new THREE.Group();scene.add(g);const c=new THREE.Group();capG.add(c);G[n]={g,c};return G[n]};
+  const part=(n,key,prof,m,cm2)=>{G[n].g.add(reg(key,lathe(prof,m)));const c=cap(prof,key,cm2);G[n].c.add(c)};
+  ["fly","disc","press","dia","cover","shaft","bear","gb"].forEach(grp);
+  // ---------- Bánh đà, mặt bích trục khuỷu, vành răng, bạc đạn dẫn hướng ----------
+  part("fly","fly",[[0.001,-1.15],[0.2,-1.15],[0.2,-0.8],[0.42,-0.8],[0.42,-0.62],[0.16,-0.62],[0.16,-0.5],[0.001,-0.5]],steel);
+  part("fly","fly",[[0.16,-0.62],[0.62,-0.62],[0.78,-0.52],[1.2,-0.52],[1.2,-0.04],[1.16,0],[0.56,0],[0.52,-0.14],[0.3,-0.14],[0.3,-0.36],[0.16,-0.36]],flyM);
+  part("fly","fly",[[0.09,-0.5],[0.16,-0.5],[0.16,-0.38],[0.09,-0.38]],chrome);
+  const rg=gear(1.28,96,0.12,cm(0x4a5057,{metalness:0.6,roughness:0.4}),0.06);rg.rotation.z=-Math.PI/2;rg.position.x=-0.42;G.fly.g.add(reg("fly",rg));
+  for(let i=0;i<6;i++){const a=i/6*TAU+0.26,b=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.06,6),steel);b.rotation.z=Math.PI/2;b.position.set(-0.66,0.3*Math.cos(a),0.3*Math.sin(a));G.fly.g.add(reg("fly",edge(b,20)))}
+  // ---------- Đĩa ly hợp: bố ma sát hai mặt, lõi thép, tấm giữ, moay-ơ then hoa, lò xo giảm chấn ----------
+  const F1=[[0.58,0.006],[1.02,0.006],[1.02,0.038],[0.58,0.038]],F2=[[0.58,0.05],[1.02,0.05],[1.02,0.082],[0.58,0.082]];
+  part("disc","disc",F1,facM,secF);part("disc","disc",F2,facM,secF);
+  part("disc","disc",[[0.26,0.038],[1.0,0.038],[1.0,0.05],[0.26,0.05]],steel);
+  part("disc","disc",[[0.2,-0.014],[0.52,-0.014],[0.52,-0.004],[0.2,-0.004]],steel);
+  part("disc","disc",[[0.2,0.09],[0.52,0.09],[0.52,0.1],[0.2,0.1]],steel);
+  part("disc","disc",[[0.085,-0.12],[0.19,-0.12],[0.19,-0.03],[0.25,-0.03],[0.25,0.12],[0.15,0.12],[0.15,0.24],[0.085,0.24]],castM);
+  for(let i=0;i<18;i++){const a=i/18*TAU;for(const[x,r]of[[0.0835,0.68],[0.0835,0.9],[0.0045,0.79]]){const h=new THREE.Mesh(new THREE.CircleGeometry(0.022,12),holeM);h.rotation.y=x>0.04?Math.PI/2:-Math.PI/2;const aa=a+(r===0.79?TAU/36:0);h.position.set(x,r*Math.cos(aa),r*Math.sin(aa));G.disc.g.add(reg("disc",h))}}
+  for(let i=0;i<6;i++){const a=i/6*TAU,R=0.37,pts=[];for(let k=0;k<=96;k++){const u=k/96,ph=(u-0.5)*0.5,tw=u*7*TAU;pts.push(V(0.044+0.042*Math.cos(tw),(R+0.042*Math.sin(tw))*Math.cos(a+ph),(R+0.042*Math.sin(tw))*Math.sin(a+ph)))}
+   const sp=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,0.011,6,false),sprM);G.disc.g.add(reg("damper",sp))}
+  // ---------- Mâm ép ----------
+  part("press","press",[[0.6,0.088],[1.03,0.088],[1.03,0.24],[0.96,0.28],[0.93,0.33],[0.89,0.33],[0.86,0.28],[0.64,0.28],[0.6,0.24]],castM);
+  // ---------- Vỏ ly hợp, vòng tựa, bu-lông ----------
+  part("cover","cover",[[1.06,0.0],[1.22,0.0],[1.22,0.035],[1.12,0.035],[1.12,0.40],[1.06,0.47],[0.8,0.47],[0.8,0.44],[1.03,0.44],[1.09,0.385],[1.09,0.035],[1.06,0.035]],coverM);
+  for(const x of[0.375,0.425]){const t=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.014,10,96),steel);t.rotation.y=Math.PI/2;t.position.x=x;G.cover.g.add(reg("cover",t))}
+  for(let i=0;i<6;i++){const a=i/6*TAU+0.2,b=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.04,6),steel);b.rotation.z=Math.PI/2;b.position.set(0.055,1.16*Math.cos(a),1.16*Math.sin(a));G.cover.g.add(reg("cover",edge(b,20)))}
+  // ---------- Lò xo đĩa: 18 phân đoạn, mỗi đoạn lật quanh vòng tựa ----------
+  const NS=18,hw=Math.tan(Math.PI/NS),hinges=[];
+  {const s=new THREE.Shape(),wf=r=>Math.max(0.012,r*hw-0.016),w=r=>r*hw*0.999;
+   s.moveTo(-wf(0.22),-0.56);s.lineTo(wf(0.22),-0.56);s.lineTo(wf(0.74),-0.04);s.lineTo(w(0.78),0);s.lineTo(w(0.97),0.19);s.lineTo(-w(0.97),0.19);s.lineTo(-w(0.78),0);s.lineTo(-wf(0.74),-0.04);s.closePath();
+   const g=new THREE.ExtrudeGeometry(s,{depth:0.022,bevelEnabled:false});g.rotateY(-Math.PI/2);g.translate(0.011,0,0);
+   for(let i=0;i<NS;i++){const sg=new THREE.Group();sg.rotation.x=i/NS*TAU;G.dia.g.add(sg);const h=new THREE.Group();h.position.set(PIVX,0.78,0);sg.add(h);h.add(reg("dia",edge(new THREE.Mesh(g,diaM),25)));hinges.push(h)}}
+  const dc1=new THREE.Group(),dc2=new THREE.Group();dc1.position.set(PIVX,0.78,0);dc2.position.set(PIVX,0,0.78);G.dia.c.add(dc1,dc2);
+  {const b1=new THREE.Mesh(new THREE.BoxGeometry(0.022,0.75,0.002),secM);b1.position.y=-0.185;dc1.add(reg("dia",b1));const b2=new THREE.Mesh(new THREE.BoxGeometry(0.022,0.002,0.75),secM);b2.position.z=-0.185;dc2.add(reg("dia",b2))}
+  // ---------- Trục sơ cấp có then hoa ----------
+  part("shaft","shaft",[[0.001,-0.48],[0.085,-0.48],[0.085,2.7],[0.001,2.7]],steel);
+  const spl=gear(0.105,18,0.4,steel,0.025);spl.rotation.z=-Math.PI/2;spl.position.x=0.1;G.shaft.g.add(reg("shaft",spl));
+  // ---------- Vách trước hộp số, ống dẫn hướng ----------
+  part("gb","gb",[[0.12,1.5],[1.3,1.5],[1.3,1.58],[0.12,1.58]],cm(0x7d858d,{metalness:0.35,roughness:0.6}));
+  part("gb","gb",[[0.12,0.86],[0.155,0.86],[0.155,1.5],[0.12,1.5]],chrome);
+  // ---------- Bạc đạn tê và ống trượt ----------
+  const BF=TIP0+GAP;
+  part("bear","bear",[[0.18,BF],[0.27,BF],[0.27,BF+0.075],[0.18,BF+0.075]],chrome);
+  part("bear","bear",[[0.3,BF+0.01],[0.37,BF+0.01],[0.37,BF+0.1],[0.3,BF+0.1]],chrome);
+  part("bear","bear",[[0.16,BF+0.075],[0.27,BF+0.075],[0.3,BF+0.1],[0.38,BF+0.1],[0.38,0.84],[0.21,0.84],[0.21,1.05],[0.16,1.05]],darkM);
+  for(let i=0;i<12;i++){const a=i/12*TAU,b=new THREE.Mesh(new THREE.SphereGeometry(0.03,12,8),chrome);b.position.set(BF+0.055,0.285*Math.cos(a),0.285*Math.sin(a));G.bear.g.add(reg("bear",b))}
+  // ---------- Càng cua, chốt tựa, xi-lanh con ----------
+  const forkG=new THREE.Group();scene.add(forkG);const fork=new THREE.Group();fork.position.set(FP.x,FP.y,0);forkG.add(fork);
+  const beam=(a,b,z,w,d,m)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),o=edge(new THREE.Mesh(new THREE.BoxGeometry(w,L,d),m),30);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,z);o.rotation.z=Math.atan2(-dx,dy);return o};
+  const J=[-0.22,0.32];fork.add(reg("fork",beam([0,0],J,0,0.09,0.12,forkM)),reg("fork",beam([0,0],FO,0,0.09,0.12,forkM)));
+  {const cb=edge(new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.62),forkM),30);cb.position.set(J[0],J[1],0);fork.add(reg("fork",cb))}
+  for(const z of[-0.27,0.27]){fork.add(reg("fork",beam(J,FT,z,0.07,0.08,forkM)));const pd=new THREE.Mesh(new THREE.SphereGeometry(0.045,12,8),forkM);pd.position.set(FT[0],FT[1],z);fork.add(pd)}
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(0.07,16,12),hydM);ball.position.set(FP.x,FP.y,0);forkG.add(reg("fork",ball));
+  {const st=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,1.5-FP.x,16),hydM);st.rotation.z=Math.PI/2;st.position.set((FP.x+1.5)/2,FP.y,0);forkG.add(reg("fork",st))}
+  const SY=-1.25,slv=edge(new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.42,32),hydM),25);slv.rotation.z=Math.PI/2;slv.position.set(0.75,SY,0);forkG.add(reg("hyd",slv));
+  const sbr=edge(new THREE.Mesh(new THREE.BoxGeometry(0.1,0.3,0.24),forkM),30);sbr.position.set(0.62,SY+0.12,0);forkG.add(reg("hyd",sbr));
+  const sboot=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,0.12,16),rub);sboot.rotation.z=Math.PI/2;sboot.position.set(1.0,SY,0);forkG.add(reg("hyd",sboot));
+  const srod=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1,10),hydM);srod.rotation.z=Math.PI/2;forkG.add(reg("hyd",srod));
+  // ---------- Bàn đạp, xi-lanh chính, bình dầu, ống dầu ----------
+  const M0=V(2.3,0.55,-1.5),P0=V(M0.x-0.75,M0.y+0.65,M0.z);
+  const mcy=edge(new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.9,32),hydM),25);mcy.rotation.z=Math.PI/2;mcy.position.set(M0.x+0.45,M0.y,M0.z);scene.add(reg("hyd",mcy));
+  const mfl=edge(new THREE.Mesh(new THREE.BoxGeometry(0.05,0.42,0.42),forkM),25);mfl.position.set(M0.x+0.02,M0.y,M0.z);scene.add(reg("hyd",mfl));
+  const resM=new THREE.MeshStandardMaterial({color:0xf4f6f8,transparent:true,opacity:0.4,roughness:0.2,depthWrite:false});resM.userData.keep=true;
+  const res=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.28,0.24),resM);res.position.set(M0.x+0.5,M0.y+0.36,M0.z);scene.add(reg("hyd",res));
+  const resF=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.16,0.22),fluidM);resF.position.set(M0.x+0.5,M0.y+0.3,M0.z);scene.add(reg("hyd",resF));
+  const prod=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,1,10),hydM);prod.rotation.z=Math.PI/2;scene.add(reg("hyd",prod));
+  const ped=new THREE.Group();ped.position.copy(P0);scene.add(ped);
+  const arm=edge(new THREE.Mesh(new THREE.BoxGeometry(0.07,1.4,0.07),forkM),30);arm.position.y=-0.7;ped.add(reg("hyd",arm));
+  const pad=edge(new THREE.Mesh(new THREE.BoxGeometry(0.08,0.14,0.3),rub),30);pad.position.set(-0.06,-1.4,0);ped.add(reg("hyd",pad));
+  const pbr=edge(new THREE.Mesh(new THREE.BoxGeometry(0.16,0.3,0.24),forkM),30);pbr.position.set(P0.x,P0.y+0.1,P0.z);scene.add(reg("hyd",pbr));
+  const lc=new THREE.CatmullRomCurve3([V(M0.x+0.9,M0.y,M0.z),V(M0.x+1.15,M0.y-0.3,M0.z),V(2.4,-1.35,-1.1),V(1.3,-1.6,-0.5),V(0.4,-1.5,-0.1),V(0.5,SY,0)],false,"centripetal");
+  const tubeM=new THREE.MeshStandardMaterial({color:0x8d959e,transparent:true,opacity:0.35,roughness:0.3,metalness:0.3,depthWrite:false});tubeM.userData.keep=true;
+  const lineG=new THREE.Group();scene.add(lineG);
+  lineG.add(reg("hyd",new THREE.Mesh(new THREE.TubeGeometry(lc,160,0.045,12,false),tubeM)),reg("hyd",new THREE.Mesh(new THREE.TubeGeometry(lc,160,0.02,8,false),fluidM)));
+  const dotM=new THREE.MeshBasicMaterial({color:0xfff3c4});dotM.userData.keep=true;
+  const dots=Array.from({length:26},(o,i)=>{const d=new THREE.Mesh(new THREE.SphereGeometry(0.028,10,8),dotM);lineG.add(d);return{d,u:i/26}});
+  // ---------- Vị trí tháo rời ----------
+  const EX={fly:-1.15,disc:-0.5,press:0.3,dia:0.85,cover:0.85,bear:2.0,shaft:2.0,gb:2.0,fork:2.0};
+  const ex={};for(const k in EX)ex[k]=0;let e=0,a1=0,a2=0,dPrev=0,flowU=0;
   return{
-   labels:[{k:"fly",t:"Bánh đà",p:()=>V3(-0.62,1.4,0)},{k:"disc",t:"Đĩa ma sát",p:()=>V3(-0.42,-0.9,0.6)},{k:"press",t:"Đĩa ép",p:()=>V3(-0.2,0.85,0.55)},{k:"spring",t:"Lò xo đĩa",p:()=>V3(0.05,0.6,-0.6)},{k:"cover",t:"Vỏ ly hợp",p:()=>V3(-0.24,1.15,-0.3)},{k:"bear",t:"Bi tê",p:()=>V3(0.2,0.35,0.15)},{k:"bear",t:"Càng mở",p:()=>V3(0.62,-1.0,0.15)},{k:"shaft",t:"Trục sơ cấp",p:()=>V3(1.8,0.2,0)}],
+   labels:[{k:"fly",t:"Bánh đà",p:()=>V(-0.3+ex.fly,1.24,0.25)},{k:"fly",t:"Vành răng khởi động",p:()=>V(-0.42+ex.fly,-0.3,1.3)},
+    {k:"disc",t:"Đĩa ly hợp (bố ma sát)",p:()=>V(0.044+G.disc.g.position.x,0.82,0)},{k:"damper",t:"Lò xo giảm chấn",p:()=>V(0.05+ex.disc,-0.3,0.24)},
+    {k:"press",t:"Mâm ép",p:()=>V(0.2+G.press.g.position.x,1.0,0)},{k:"dia",t:"Lò xo đĩa",p:()=>V(0.55+ex.dia,0.42,0)},{k:"cover",t:"Vỏ ly hợp",p:()=>V(0.25+ex.cover,-0.62,0.93)},
+    {k:"bear",t:"Bạc đạn tê",p:()=>V(BF+0.05+G.bear.g.position.x,0.36,0)},{k:"shaft",t:"Trục sơ cấp",p:()=>V(1.95+ex.shaft*0.6,0.13,0)},{k:"gb",t:"Vỏ hộp số",p:()=>V(1.55+ex.gb,1.0,0)},
+    {k:"fork",t:"Càng cua",p:()=>V(1.3+ex.fork,-0.9,0.12)},{k:"hyd",t:"Xi-lanh con",p:()=>V(0.75+ex.fork,SY-0.18,0)},
+    {k:"hyd",t:"Xi-lanh chính",p:()=>V(M0.x+0.45,M0.y-0.22,M0.z)},{k:"hyd",t:"Bàn đạp ly hợp",p:()=>V(P0.x-0.2,P0.y-1.55,P0.z)}],
    tick:(dt,S)=>{
+    dt=Math.max(0,Math.min(dt,0.1));
     let left=dt;while(left>0){const h=Math.min(0.005,left);step(h,S);left-=h}
-    api._acc=(api._acc||0)+dt;if(api._acc>0.12){api._acc=0;api.refresh()}
-    const d=1-clamp(S.ped);                                   // 0 đóng → 1 ngắt
-    const tr=Math.min(1,S.ped/70);
-    press.position.x=-0.315+0.06*d;bear.position.x=0.22-0.16*tr;fork.rotation.z=-0.18*tr;
-    for(const f of fingers)f.rotation.z=0.25*tr;
-    a1+=sim.w1*dt/20;a2+=sim.w2*dt/20;eng.rotation.x=a1;gb.rotation.x=a2;
-    const temp=40+sim.E/(MD*CP),k=Math.min(1,Math.max(0,(temp-60)/250));linM.color.setHex(new THREE.Color(0x8d5a3b).lerp(new THREE.Color(0xff3b1a),k).getHex())}};
+    api._acc=(api._acc||0)+dt;if(api._acc>0.15){api._acc=0;api.refresh()}
+    const g=geo(S.ped);
+    // tháo rời: đưa dần về vị trí; chế độ cắt: bật mặt cắt
+    const eT=S.view==="exp"?1:0;e+=(eT-e)*Math.min(1,dt*3);for(const k in EX)ex[k]=EX[k]*e*e*(3-2*e);
+    const cut=S.view==="cut"&&e<0.02;PL[0].constant=PL[1].constant=cut?0:1e3;capG.visible=cut;lineG.visible=e<0.02;
+    const k=1-e;
+    G.fly.g.position.x=G.fly.c.position.x=ex.fly;
+    G.press.g.position.x=G.press.c.position.x=g.lift*k+ex.press;
+    G.disc.g.position.x=G.disc.c.position.x=g.lift*0.45*k+ex.disc;
+    G.dia.g.position.x=G.dia.c.position.x=ex.dia;G.cover.g.position.x=G.cover.c.position.x=ex.cover;
+    G.shaft.g.position.x=G.shaft.c.position.x=ex.shaft;G.gb.g.position.x=G.gb.c.position.x=ex.gb;
+    G.bear.g.position.x=G.bear.c.position.x=-g.u*k+ex.bear;forkG.position.x=ex.fork;
+    const t=g.t;
+    for(const h of hinges)h.rotation.z=t;dc1.rotation.z=t;dc2.rotation.y=-t;
+    fork.rotation.z=g.a*k;
+    // xi-lanh con: cần đẩy nối từ piston tới đầu ngoài càng cua
+    const ox=FP.x+FO[0]*Math.cos(fork.rotation.z)-FO[1]*Math.sin(fork.rotation.z),px=0.96+(ox-(FP.x+FO[0]))*0.9,L=Math.max(0.05,ox-px);
+    srod.scale.y=L;srod.position.set(px+L/2,SY,0);
+    // bàn đạp và xi-lanh chính
+    const sP=0.22*S.ped/100,th=Math.asin(Math.min(0.9,sP/0.65));ped.rotation.z=th;const cx=P0.x+0.65*Math.sin(th);
+    const pl=M0.x+0.15+sP-(cx);prod.scale.y=Math.max(0.05,pl);prod.position.set(cx+pl/2,M0.y,M0.z);
+    flowU+=(sP-dPrev)*3;dPrev=sP;for(const o of dots){const u=((o.u+flowU)%1+1)%1;o.d.position.copy(lc.getPointAt(u))}
+    // quay chậm 20 lần
+    a1+=sim.w1*dt/20;a2+=sim.w2*dt/20;for(const n of["fly","press","dia","cover"])G[n].g.rotation.x=a1;G.disc.g.rotation.x=a2;G.shaft.g.rotation.x=a2;
+    // bố ma sát nóng lên khi trượt lâu
+    const temp=40+sim.E/(MD*CP),gl=Math.min(1,Math.max(0,(temp-120)/260));facM.emissive.setRGB(0.85*gl,0.2*gl*gl,0.02*gl)}};
  }});
 }
 </script>
