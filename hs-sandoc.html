@@ -113,6 +113,8 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   // vật liệu
   const steel=mat(0xb4bac1,{metalness:0.6,roughness:0.32}),hot=mat(0xe8741a,{metalness:0.2,roughness:0.45}),shaftM=mat(0x9aa1a8,{metalness:0.65,roughness:0.3});
   const brass=mat(0xc9a227,{metalness:0.7,roughness:0.3}),dark=mat(0x3d4248,{metalness:0.2,roughness:0.65,side:DS}),cutM=mat(0xd8cfbb,{roughness:0.8,side:DS});
+  // vật liệu tô đường truyền chỉ gán sau khi dựng nên tự đổi sang không gian màu tuyến tính như các vật liệu khác
+  if(hot.color&&hot.color.convertSRGBToLinear){hot.color.convertSRGBToLinear();hot.userData.lin=1}
   const caseM=mat(0x4a5058,{metalness:0.2,roughness:0.6}),cutC=mat(0xd8cfbb,{roughness:0.8});
   // ---------- bánh răng trụ: trục quay theo trục x thế giới ----------
   const M=0.05;
