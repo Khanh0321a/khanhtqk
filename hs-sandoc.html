@@ -32,7 +32,7 @@ MP.lesson({
  slug:"hs-sandoc",title:"Hộp số sàn dọc",short:"Hộp số sàn dọc",
  home:[1.9,2.4,8.2],target:[-0.15,-0.25,0],floor:-1.95,
  hint:"Kéo để xoay · Cuộn để phóng to · Bánh răng quay chậm 60 lần · Màu cam: đường truyền công suất",
- legend:[["#e8741a","Đường truyền công suất"],["#b4bac1","Bánh răng quay trơn"],["#c9a227","Vòng đồng tốc"],["#e0a526","Dầu hộp số"]],
+ legend:[["#e8741a","Đường truyền công suất"],["#c9a227","Vòng đồng tốc"],["#3d8fd6","Khóa chuyển số"],["#e0a526","Dầu hộp số"]],
  state:{gear:"1",mode:"tay",rpm:2000,T:150,ag:"1"},
  overview:`<h2>Ba trục, năm số tiến, một số lùi</h2>
 <p>Hộp số sàn <b>đặt dọc</b> dùng trên xe động cơ đặt trước, dẫn động cầu sau (xe tải nhẹ, xe bán tải, một số xe du lịch). Hộp số nằm ngay sau ly hợp, đầu ra nối với trục các-đăng đi về cầu sau.</p>
@@ -56,8 +56,9 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   ["cm","Cặp bánh răng luôn ăn khớp","Bánh răng trên trục sơ cấp và bánh răng lớn trên trục trung gian. Giảm tốc lần thứ nhất cho mọi số trừ số 4."],
   ["gears","Bánh răng các số","Mỗi số có một cặp: bánh nhỏ cố định trên trục trung gian, bánh lớn quay trơn trên trục thứ cấp. Số 1 có bánh trên trục thứ cấp lớn nhất nên tỉ số truyền lớn nhất."],
   ["rev","Số lùi và bánh răng trung gian","Bánh răng trung gian số lùi nằm lệch sang bên, ăn khớp giữa trục trung gian và bánh số lùi trên trục thứ cấp, làm đổi chiều quay."],
-  ["sync","Bộ đồng tốc","Moay-ơ then hoa với trục thứ cấp, ống gài trượt trên moay-ơ. Khi gài số, vòng đồng tốc hình côn ma sát với bánh răng để san bằng tốc độ, sau đó răng trong của ống gài mới ăn vào vành răng gài của bánh răng."],
-  ["ring","Vòng đồng tốc","Vòng đồng thau có mặt côn trong. Ma sát côn làm bánh răng quay cùng tốc độ với trục trước khi ống gài cho phép gài, nên sang số không bị kêu."],
+  ["sync","Bộ đồng tốc kiểu khóa","Gồm moay-ơ đồng tốc (then hoa trong lắp cứng trên trục thứ cấp, then hoa ngoài cho ống trượt), ống trượt (răng trong, rãnh ngoài cho càng gạt), 3 khóa chuyển số với 2 lò xo khóa, và 2 vòng đồng tốc. Mỗi bánh răng số có mặt côn và vành răng gài quay về phía bộ đồng tốc."],
+  ["key","Khóa chuyển số và lò xo khóa","Ba khóa nằm trong rãnh của moay-ơ, được lò xo khóa ép lên rãnh trong của ống trượt. Khi bắt đầu gài, khóa đi cùng ống trượt và đẩy vòng đồng tốc áp vào mặt côn của bánh răng."],
+  ["ring","Vòng đồng tốc","Vòng đồng thau có mặt côn trong, răng ngoài cùng bước với răng ống trượt và ba rãnh cho đầu khóa. Ma sát côn kéo bánh răng về cùng tốc độ với trục; khi còn chênh tốc độ, răng của vòng đồng tốc chặn ống trượt. Chỉ khi tốc độ bằng nhau, ống trượt mới đi qua vòng đồng tốc và ăn vào vành răng gài của bánh răng."],
   ["fork","Càng gạt số","Ôm vào rãnh ngoài của ống gài, đẩy ống gài trượt dọc trục."],
   ["rail","Thanh trượt","Ba thanh trượt: số 1–2, số 3–4, số 5–lùi. Đầu cần số chọn một thanh rồi đẩy tới hoặc kéo lui; cơ cấu khóa liên động chặn không cho hai thanh cùng di chuyển."],
   ["lever","Cần số","Đòn bẩy có khớp cầu: gạt ngang để chọn thanh trượt, đẩy tới hoặc kéo lui để gài số. Đầu dưới chuyển động ngược chiều núm cần số."],
@@ -72,6 +73,7 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   ["Số 4: truyền thẳng","Ống gài số 3–4 khóa thẳng bánh răng trục sơ cấp vào trục thứ cấp: hai trục quay như một, i = 1. Trục trung gian vẫn quay nhưng không truyền công suất, hiệu suất cao nhất.",{mode:"tay",gear:"4",rpm:2500},"input"],
   ["Số 5: truyền tăng","Ống gài số 5–lùi khóa bánh răng số 5: trục thứ cấp quay nhanh hơn trục sơ cấp (i ≈ 0,81). Dùng khi chạy đường trường để giảm vòng tua máy.",{mode:"tay",gear:"5",rpm:2500},"gears"],
   ["Số lùi: thêm bánh răng trung gian","Ống gài số 5–lùi trượt về phía bánh số lùi. Công suất đi từ trục trung gian qua bánh răng trung gian số lùi rồi đến bánh số lùi, nên trục thứ cấp quay ngược chiều. i ≈ 3,41.",{mode:"tay",gear:"R",rpm:1500},"rev"],
+  ["Bộ đồng tốc làm việc","Quan sát bộ đồng tốc số 1–2 khi gài số 1: (1) càng gạt đẩy ống trượt, ba khóa đi theo và ép vòng đồng tốc (đồng) vào mặt côn bánh răng số 1; (2) ống trượt dừng lại giây lát trong lúc ma sát côn san bằng tốc độ; (3) ống trượt đi qua răng vòng đồng tốc và ăn vào vành răng gài: bánh răng số 1 bị khóa vào trục thứ cấp.",{mode:"tay",gear:"1",rpm:1500},"ring"],
   ["Sang số liên tục","Mô hình tự sang số 1 → 5. Quan sát cần số đi theo sơ đồ chữ H, thanh trượt và càng gạt đẩy ống gài, đường truyền công suất (màu cam) đổi theo từng số. Khi lái thật phải cắt ly hợp trước mỗi lần sang số.",{mode:"auto",rpm:2500},"lever"]],
  controls:[
   {key:"mode",label:"Chế độ",type:"seg",options:[["tay","Chọn số"],["auto","Tự sang số 1 → 5"]]},
@@ -121,6 +123,16 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   const gShape=(n,hole)=>{const r=n*M/2,ra=r+M,rf=r-1.25*M,p=TAU/n,s=new THREE.Shape();
    for(let i=0;i<n;i++){const a=i*p;[[rf,a-0.27*p],[ra,a-0.11*p],[ra,a+0.11*p],[rf,a+0.27*p]].forEach(([q,b],k)=>i||k?s.lineTo(q*Math.cos(b),q*Math.sin(b)):s.moveTo(q*Math.cos(b),q*Math.sin(b)))}s.closePath();
    if(hole){const h=new THREE.Path();h.absarc(0,0,hole,0,TAU,true);s.holes.push(h)}return s};
+  // vành răng nhỏ (răng gài, then hoa): n răng trên bán kính chia rp
+  const gShapeR=(n,r,hole,P=THREE.Shape)=>{const m=2*r/n,ra=r+0.8*m,rf=r-0.9*m,p=TAU/n,s=new P();
+   for(let i=0;i<n;i++){const a=i*p;[[rf,a-0.3*p],[ra,a-0.13*p],[ra,a+0.13*p],[rf,a+0.3*p]].forEach(([q,b],k)=>i||k?s.lineTo(q*Math.cos(b),q*Math.sin(b)):s.moveTo(q*Math.cos(b),q*Math.sin(b)))}s.closePath();
+   if(hole){const h=new THREE.Path();h.absarc(0,0,hole,0,TAU,true);s.holes.push(h)}return s};
+  const ringT=(n,rp,w,hole)=>{const g=new THREE.ExtrudeGeometry(gShapeR(n,rp,hole),{depth:w,bevelEnabled:false,curveSegments:2});g.translate(0,0,-w/2);g.rotateY(Math.PI/2);return g};
+  const latheX=(pts,seg=56)=>{const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);g.rotateZ(-Math.PI/2);return g};
+  // mỗi bánh răng số có mặt côn và vành răng gài (32 răng, cùng bước với răng trong của ống trượt) quay về phía bộ đồng tốc
+  const NT=32,RT=0.285;
+  const coneDog=(g,side)=>{const dg=mk(ringT(NT,RT,0.04,0.2),steel,side*(W/2+0.02));g.add(reg("sync",dg));
+   const cn=new THREE.Mesh(latheX([[0.13,0],[0.236,0],[0.214,0.07],[0.13,0.07],[0.13,0]]),steel);cn.position.x=side*(W/2+0.04);if(side<0)cn.rotation.y=Math.PI;g.add(reg("sync",edge(cn,40)))};
   // răng nghiêng: xoắn các đỉnh quanh trục theo chiều rộng bánh răng, góc nghiêng 25°; hai bánh ăn khớp có chiều nghiêng ngược nhau
   const gearG=(n,w,hole=0.125,hand=0)=>{const g=new THREE.ExtrudeGeometry(gShape(n,hole),{depth:w,steps:hand?8:1,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.01,bevelSegments:1,curveSegments:3});g.translate(0,0,-w/2);
    if(hand){const rate=hand*Math.tan(25*Math.PI/180)/(n*M/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),a=rate*p.getZ(i),c=Math.cos(a),s=Math.sin(a);p.setXY(i,x*c-y*s,x*s+y*c)}g.computeVertexNormals()}
@@ -134,16 +146,15 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   const inS=xc(0.12,1.5,shaftM);inS.position.x=-2.1;inG.add(reg("input",edge(inS,30)));
   for(let i=0;i<10;i++){const a=i/10*TAU,sp=bx(0.42,0.025,0.03,shaftM);sp.position.set(-2.62,0.125*Math.cos(a),0.125*Math.sin(a));sp.rotation.x=a;inG.add(reg("input",sp))}
   const gIn=mk(gearG(ZI,W,0.05,1),steel,XS.cm);inG.add(reg("cm",gIn));
-  const dogIn=mk(gearG(26,0.05,0.12),steel,XS.cm+W/2+0.03);inG.add(reg("sync",dogIn));
+  const gInG=new THREE.Group();gInG.position.x=XS.cm;inG.add(gInG);coneDog(gInG,1);
   // ---------- trục thứ cấp (moay-ơ đồng tốc quay cùng trục) ----------
   const outG=new THREE.Group();scene.add(outG);
   const oS=xc(0.12,3.9,shaftM);oS.position.x=0.6;outG.add(reg("output",edge(oS,30)));
   const fl=mk(new THREE.CylinderGeometry(0.3,0.3,0.06,32).rotateZ(Math.PI/2),dark,2.58);outG.add(reg("output",fl));
   for(const s of[-1,1]){const e=bx(0.22,0.08,0.12,dark);e.position.set(2.7,s*0.2,0);outG.add(reg("output",edge(e,30)))}
-  const hubs={};for(const k of["s34","s12","s5r"]){hubs[k]=mk(gearG(24,0.13,0.12),steel,XS[k]);outG.add(reg("sync",hubs[k]))}
-  // ---------- bánh răng quay trơn trên trục thứ cấp, kèm vành răng gài ----------
+    // ---------- bánh răng quay trơn trên trục thứ cấp, kèm vành răng gài ----------
   const OG={};const freeG=(k,n,dogSide)=>{const g=new THREE.Group();g.position.x=XS[k];scene.add(g);const t=mk(gearG(n,W,0.125,k==="gr"?0:1),steel,0);g.add(reg(k==="gr"?"rev":"gears",t));
-   const d=mk(gearG(26,0.05,0.12),steel,dogSide*(W/2+0.03));g.add(reg("sync",d));OG[k]={g,t,n};return g};
+   coneDog(g,dogSide);OG[k]={g,t,n};return g};
   freeG("g3",PAIR[3][0],-1);freeG("g2",PAIR[2][0],1);freeG("g1",PAIR[1][0],-1);freeG("gr",ZR[0],1);freeG("g5",PAIR[5][0],-1);
   // ---------- trục trung gian ----------
   const cG=new THREE.Group();cG.position.y=YC;scene.add(cG);
@@ -155,10 +166,24 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   const idl=mk(gearG(ZID,W,0.06),steel,XS.gr,iy,iz);scene.add(reg("rev",idl));
   const ipin=xc(0.06,0.5,shaftM,16);ipin.position.set(XS.gr+0.08,iy,iz);scene.add(reg("rev",ipin));
   const bC2I=Math.atan2(iz,iy-YC),bI2O=Math.atan2(-iz,-iy);
-  // ---------- bộ đồng tốc: ống gài trượt, vòng đồng tốc đồng thau ----------
-  const sleeveG=new THREE.LatheGeometry([[0.305,-0.075],[0.4,-0.075],[0.4,-0.03],[0.365,-0.03],[0.365,0.03],[0.4,0.03],[0.4,0.075],[0.305,0.075],[0.305,-0.075]].map(p=>new THREE.Vector2(p[0],p[1])),64);sleeveG.rotateZ(-Math.PI/2);
-  const sleeves={};for(const k of["s34","s12","s5r"]){const s=mk(sleeveG,steel,XS[k]);scene.add(reg("sync",s));sleeves[k]=s;
-   for(const d of[-1,1]){const r=mk(new THREE.CylinderGeometry(0.29,0.31,0.035,40).rotateZ(Math.PI/2),brass,XS[k]+d*0.1);scene.add(reg("ring",r))}}
+  // ---------- bộ đồng tốc kiểu khóa (theo cấu tạo Toyota): moay-ơ, ống trượt, 3 khóa chuyển số + 2 lò xo khóa, 2 vòng đồng tốc ----------
+  const keyM=mat(0x3d8fd6,{metalness:0.3,roughness:0.45}),sprM=mat(0x6a4fb3,{metalness:0.4,roughness:0.4});
+  // ống trượt: phần ngoài có rãnh càng gạt + vành răng trong 32 răng ăn với then hoa moay-ơ
+  const slOut=latheX([[0.3,-0.07],[0.4,-0.07],[0.4,-0.026],[0.362,-0.026],[0.362,0.026],[0.4,0.026],[0.4,0.07],[0.3,0.07],[0.3,-0.07]]);
+  const inT=new THREE.Shape();inT.absarc(0,0,0.302,0,TAU,false);const ip=gShapeR(NT,RT,0,THREE.Path);inT.holes.push(new THREE.Path(ip.getPoints().reverse()));
+  const slIn=new THREE.ExtrudeGeometry(inT,{depth:0.14,bevelEnabled:false,curveSegments:2});slIn.translate(0,0,-0.07);slIn.rotateY(Math.PI/2);
+  const SY={},hubs={},sleeves={};
+  for(const k of["s34","s12","s5r"]){const g=new THREE.Group();g.position.x=XS[k];scene.add(g);
+   const hub=mk(ringT(30,0.255,0.14,0.12),steel,0);g.add(reg("sync",hub));hubs[k]=hub;
+   const web=new THREE.Mesh(latheX([[0.12,-0.035],[0.2,-0.035],[0.2,0.035],[0.12,0.035],[0.12,-0.035]]),steel);g.add(web);
+   const sv=new THREE.Group();g.add(sv);sv.add(reg("sync",edge(new THREE.Mesh(slOut,steel),40)),reg("sync",new THREE.Mesh(slIn,steel)));sleeves[k]=sv;
+   const keys=new THREE.Group();g.add(keys);for(let i=0;i<3;i++){const a=i*TAU/3+0.5,kk=new THREE.Group();kk.rotation.x=a;keys.add(kk);
+    const kb=edge(bx(0.12,0.035,0.05,keyM),30);kb.position.y=0.27;kk.add(reg("key",kb));const bump=bx(0.04,0.02,0.05,keyM);bump.position.y=0.295;kk.add(reg("key",bump))}
+   for(const d of[-1,1]){const sp=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.009,6,40),sprM);sp.rotation.y=Math.PI/2;sp.position.x=d*0.072;g.add(reg("key",sp))}
+   const bl={};for(const d of[-1,1]){const r=new THREE.Group();r.position.x=d*0.105;g.add(r);
+    r.add(reg("ring",new THREE.Mesh(latheX([[0.238,-0.02],[0.27,-0.02],[0.27,0.02],[0.245,0.02],[0.238,-0.02]]),brass)),reg("ring",edge(new THREE.Mesh(ringT(NT,RT,0.022,0.26),brass),40)));
+    for(let i=0;i<3;i++){const a=i*TAU/3+0.5,nt=bx(0.042,0.03,0.06,mat(0x5e4a12,{roughness:0.6}));nt.position.set(0,0.3*Math.cos(a),0.3*Math.sin(a));nt.rotation.x=a;r.add(nt)}bl[d]=r}
+   SY[k]={g,sv,keys,bl}}
   // ---------- càng gạt, thanh trượt, cần số ----------
   const RAILZ={s12:0,s34:-0.22,s5r:0.22},LX=-0.4,YR=0.92,forks={},rails={};
   const forkM=mat(0x7d868f,{metalness:0.5,roughness:0.4});
@@ -211,7 +236,7 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
   brg(X0+0.045,0,0.13,0.25);brg(X1-0.045,0,0.13,0.25);brg(X0+0.045,YC,0.13,0.23);brg(X1-0.045,YC,0.13,0.23);
   // ---------- tô màu đường truyền công suất ----------
   const PATH={N:[],"1":["g1"],"2":["g2"],"3":["g3"],"4":[],"5":["g5"],R:["gr"]};
-  const all=[inG,outG,cG,idl,...Object.values(OG).map(o=>o.g),...Object.values(sleeves)];all.forEach(o=>o.traverse(m=>{if(m.isMesh)m.userData.base=m.material}));
+  const all=[inG,outG,cG,idl,...Object.values(OG).map(o=>o.g),...Object.values(SY).map(o=>o.g)];all.forEach(o=>o.traverse(m=>{if(m.isMesh)m.userData.base=m.material}));
   const paint=(o,on)=>o.traverse(m=>{if(m.isMesh&&m.userData.base&&(m.userData.base===steel||m.userData.base===shaftM))m.material=on?hot:m.userData.base});
   let lastG=null;
   const TARGET={N:{},"1":{s12:1},"2":{s12:-1},"3":{s34:1},"4":{s34:-1},"5":{s5r:1},R:{s5r:-1}};
@@ -232,13 +257,16 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
     const i=ratio(g);th.out+=(g==="N"?0:(g==="R"?-1:1)*w/i)*dt;
     inG.rotation.x=th.in;cG.rotation.x=tc;idl.rotation.x=ti;for(const k in OG)OG[k].g.rotation.x=tG[k];outG.rotation.x=th.out;
     // ống gài, càng gạt, thanh trượt trượt về vị trí số
-    const tg=TARGET[g];for(const k in sleeves){const tgt=(tg[k]||0)*0.1;sl[k]+=(tgt-sl[k])*Math.min(1,dt*6);sleeves[k].position.x=XS[k]+sl[k];forks[k].position.x=XS[k]+sl[k]}
+    const tg=TARGET[g];for(const k in SY){const Y=SY[k],tgt=(tg[k]||0)*0.12,a=Math.abs(sl[k]),out=Math.abs(tgt)>a;
+     // giai đoạn đồng tốc: ống trượt chậm lại khi khóa ép vòng đồng tốc vào mặt côn, sau đó mới trượt hẳn vào vành răng gài
+     const slow=out&&a>0.03&&a<0.065?0.18:1;sl[k]+=Math.sign(tgt-sl[k])*Math.min(Math.abs(tgt-sl[k]),dt*0.45*slow);
+     const x=sl[k];Y.sv.position.x=x;Y.keys.position.x=Math.max(-0.035,Math.min(0.035,x));for(const d of[-1,1])Y.bl[d].position.x=d*(0.105+Math.min(0.012,Math.max(0,d*x-0.02)));
+     Y.g.rotation.x=th.out;forks[k].position.x=XS[k]+x}
     // cần số theo sơ đồ chữ H: chọn thanh trượt (nghiêng ngang), gài số (nghiêng dọc, đầu dưới ngược chiều núm)
     const[gk,gd]=GATE[g],selZ=RAILZ[gk];levB+=(-Math.asin(selZ/0.42)-levB)*Math.min(1,dt*6);levA+=(gd*0.27-levA)*Math.min(1,dt*6);lev.rotation.set(levB,0,levA);
     // đường truyền công suất
-    if(g!==lastG){lastG=g;const on=g!=="N";paint(inG,on);paint(outG,on);paint(cG,false);paint(idl,false);for(const k in OG)paint(OG[k].g,false);for(const k in sleeves)paint(sleeves[k],!!tg[k]);
+    if(g!==lastG){lastG=g;const on=g!=="N";paint(inG,on);paint(outG,on);paint(cG,false);paint(idl,false);for(const k in OG)paint(OG[k].g,false);for(const k in SY){paint(sleeves[k],!!tg[k]);paint(hubs[k],!!tg[k])}
      if(on&&g!=="4"){paint(CGm.cm,true);paint(cS,true);for(const k of PATH[g]){paint(OG[k].g,true);paint(CGm[k],true);if(k==="gr")paint(idl,true)}}
-     if(on){for(const k in hubs)paint(hubs[k],!!tg[k])}
      api.refresh&&api.refresh()}
     acc+=dt;if(acc>0.25){acc=0;if(S.mode==="auto")api.refresh()}}}
  }});
