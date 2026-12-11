@@ -30,16 +30,17 @@ const gName=g=>g==="N"?"số 0 (N)":g==="R"?"số lùi (R)":"số "+g;
 let tAuto=0,acc=0,th={in:0,c:0,out:0};const sl={s34:0,s12:0,s5r:0};
 MP.lesson({
  slug:"hs-sandoc",title:"Hộp số sàn dọc",short:"Hộp số sàn dọc",
- home:[0.9,1.7,6.6],target:[-0.1,-0.25,0],floor:-1.95,
+ home:[1.4,2.1,7.9],target:[0,-0.2,0],floor:-1.95,
  hint:"Kéo để xoay · Cuộn để phóng to · Bánh răng quay chậm 60 lần · Màu cam: đường truyền công suất",
- legend:[["#e8a33a","Đường truyền công suất"],["#b4bac1","Bánh răng quay trơn"],["#c9a227","Vòng đồng tốc"],["#e0a526","Dầu hộp số"]],
+ legend:[["#e8741a","Đường truyền công suất"],["#b4bac1","Bánh răng quay trơn"],["#c9a227","Vòng đồng tốc"],["#e0a526","Dầu hộp số"]],
  state:{gear:"1",mode:"tay",rpm:2000,T:150,ag:"1"},
  overview:`<h2>Ba trục, năm số tiến, một số lùi</h2>
 <p>Hộp số sàn <b>đặt dọc</b> dùng trên xe động cơ đặt trước, dẫn động cầu sau (xe tải nhẹ, xe bán tải, một số xe du lịch). Hộp số nằm ngay sau ly hợp, đầu ra nối với trục các-đăng đi về cầu sau.</p>
 <p>Hộp số có ba trục: <b>trục sơ cấp</b> nhận mô-men từ ly hợp; <b>trục trung gian</b> nằm dưới, mang các bánh răng gắn cứng; <b>trục thứ cấp</b> nằm đồng tâm với trục sơ cấp, mang các bánh răng <b>quay trơn</b> trên ổ kim. Mọi cặp bánh răng luôn ăn khớp với nhau; người lái chọn số bằng cách cho <b>ống gài của bộ đồng tốc</b> khóa một bánh răng quay trơn vào trục thứ cấp.</p>
 <h3>Đường truyền công suất</h3>
-<div class="f">Trục sơ cấp → cặp bánh răng luôn ăn khớp → trục trung gian → cặp bánh răng số đang gài → bộ đồng tốc → trục thứ cấp</div>
-<div class="f">i<sub>số</sub> = (Z<sub>trung gian, luôn ăn khớp</sub> / Z<sub>sơ cấp</sub>) · (Z<sub>thứ cấp, số k</sub> / Z<sub>trung gian, số k</sub>)</div>
+<div class="f">Trục sơ cấp → cặp luôn ăn khớp → trục trung gian<br>→ cặp bánh răng số đang gài → bộ đồng tốc → trục thứ cấp</div>
+<div class="f">i<sub>số k</sub> = (Z<sub>tg,lak</sub> / Z<sub>sc</sub>) · (Z<sub>tc,k</sub> / Z<sub>tg,k</sub>)</div>
+<p class="note">sc: trục sơ cấp; tg: trục trung gian; tc: trục thứ cấp; lak: cặp luôn ăn khớp.</p>
 <p>Số 4 là <b>số truyền thẳng</b>: ống gài khóa trực tiếp trục sơ cấp với trục thứ cấp, i = 1, trục trung gian quay không tải. Số 5 là <b>số truyền tăng</b> (i &lt; 1). Số lùi đi qua thêm một <b>bánh răng trung gian số lùi</b> nên trục thứ cấp quay ngược chiều.</p>
 <h3>Tỉ số truyền dùng trong bài</h3>
 <table><tbody>
@@ -110,7 +111,7 @@ ${["1","2","3","4","5","R"].map(g=>`<tr><td>${gName(g)[0].toUpperCase()+gName(g)
    g.add(new THREE.Mesh(new THREE.LatheGeometry(v,seg,ph0,len),mS));const cg=new THREE.ShapeGeometry(new THREE.Shape(v));
    for(const f of[ph0,ph0+len]){const c=new THREE.Mesh(cg,mC);c.rotation.y=f-Math.PI/2;c.add(new THREE.LineSegments(new THREE.EdgesGeometry(cg,1),lineM));g.add(c)}return g};
   // vật liệu
-  const steel=mat(0xb4bac1,{metalness:0.6,roughness:0.32}),hot=mat(0xe8a33a,{metalness:0.45,roughness:0.35}),shaftM=mat(0x9aa1a8,{metalness:0.65,roughness:0.3});
+  const steel=mat(0xb4bac1,{metalness:0.6,roughness:0.32}),hot=mat(0xe8741a,{metalness:0.2,roughness:0.45}),shaftM=mat(0x9aa1a8,{metalness:0.65,roughness:0.3});
   const brass=mat(0xc9a227,{metalness:0.7,roughness:0.3}),dark=mat(0x3d4248,{metalness:0.2,roughness:0.65,side:DS}),cutM=mat(0xd8cfbb,{roughness:0.8,side:DS});
   const caseM=mat(0x4a5058,{metalness:0.2,roughness:0.6}),cutC=mat(0xd8cfbb,{roughness:0.8});
   // ---------- bánh răng trụ: trục quay theo trục x thế giới ----------
